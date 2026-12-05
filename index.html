@@ -1,469 +1,1238 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>DETETIVE • QUEM É O FAKE</title>
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#c084fc">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;600;900&display=swap');
-        
-        :root { 
-            --bg: #050505; 
-            --card: #1a0505; 
-            --primary: #800020; /* Vinho */
-            --secondary: #4a0404; 
-            --accent: #ff3333; 
-            --text: #ffffff; 
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#14171c">
+<meta name="description" content="Encontre o Impostor — um jogo social de investigação e blefe.">
+<title>Encontre o Impostor — Jogo de Investigação</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23121014'/%3E%3Ccircle cx='28' cy='28' r='14' fill='none' stroke='%23e8a838' stroke-width='5'/%3E%3Cpath d='M38 38l13 13' stroke='%23e8a838' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
 
-        body { 
-            font-family: 'Outfit', sans-serif; 
-            background-color: var(--bg);
-            /* Fundo com padrão de lupas suave */
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 24 24' fill='none' stroke='rgba(128, 0, 32, 0.15)' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'%3E%3C/circle%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'%3E%3C/line%3E%3C/svg%3E");
-            color: var(--text); 
-            display: flex; justify-content: center; align-items: center; 
-            min-height: 100vh; margin: 0; overflow-x: hidden;
-        }
-        
-        .card { 
-            background: var(--card); padding: 2rem; border-radius: 40px; 
-            width: 90%; max-width: 400px; text-align: center; 
-            border: 2px solid var(--primary); box-shadow: 0 20px 50px rgba(0,0,0,0.8); 
-            position: relative; z-index: 2; animation: fadeIn 0.4s ease-out;
-        }
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
 
-        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script src="words.js"></script>
 
-        .btn-main { 
-            background: var(--primary); color: #fff; border: none; padding: 16px; 
-            border-radius: 20px; font-weight: 800; width: 100%; font-size: 1rem; 
-            cursor: pointer; margin-top: 10px; transition: 0.3s; 
-            border-bottom: 4px solid #4a0404; font-family: 'Outfit';
-        }
-
-        .btn-main:hover { background: #a00028; }
-        .btn-main:active { transform: translateY(2px); border-bottom-width: 2px; }
-        .btn-outline { background: transparent; border: 1px solid var(--primary); border-bottom: 4px solid var(--secondary); }
-        .btn-danger { background: #600; border-bottom-color: #300; }
-
-        input, select { 
-            width: 100%; padding: 15px; background: #221111; border: 1px solid var(--primary); 
-            border-radius: 15px; color: white; margin-top: 10px; box-sizing: border-box; 
-            text-align: center; font-family: 'Outfit'; 
-        }
-
-        .logo-detetive { width: 100px; margin-bottom: 10px; filter: drop-shadow(0 0 10px var(--primary)); }
-        .hidden { display: none !important; }
-
-        /* Chat */
-        #chat-container { position: fixed; bottom: 0; left: 0; width: 100%; background: #1a0505; border-top: 3px solid var(--primary); height: 40%; transform: translateY(100%); transition: 0.4s; z-index: 10; display: flex; flex-direction: column; }
-        #chat-container.open { transform: translateY(0); }
-        #chat-messages { flex: 1; overflow-y: auto; padding: 15px; text-align: left; }
-        .msg { margin-bottom: 8px; border-radius: 10px; padding: 8px; background: rgba(255,255,255,0.05); font-size: 0.9rem; border-left: 3px solid var(--primary); }
-        .chat-toggle { position: fixed; bottom: 20px; right: 20px; background: var(--primary); width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 11; box-shadow: 0 5px 15px rgba(0,0,0,0.5); font-size: 1.5rem; transition: 0.4s; }
-
-        .secret-box { background: #000; padding: 1.5rem; border-radius: 25px; font-size: 1.8rem; font-weight: 900; border: 2px solid var(--accent); margin: 1rem 0; color: var(--accent); }
-        .player-tag { display: inline-block; background: #330505; padding: 5px 12px; border-radius: 10px; margin: 3px; border: 1px solid var(--primary); font-size: 0.9rem; }
-    </style>
-</head>
-<body>
-
-    <div class="card" id="screen-home">
-        <div style="text-align: right; margin-bottom: 5px;">
-            <select onchange="trocarIdioma(this.value)" style="width:75px; padding:5px; font-size:0.75rem;">
-                <option value="pt">🇧🇷 PT</option>
-                <option value="en">🇺🇸 EN</option>
-            </select>
-        </div>
-        <svg class="logo-detetive" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M17 8C17 10.7614 14.7614 13 12 13C9.23858 13 7 10.7614 7 8C7 5.23858 9.23858 3 12 3C14.7614 3 17 5.23858 17 8Z" fill="white"/>
-            <path d="M3 21C3 17.134 6.13401 14 10 14H14C17.866 14 21 17.134 21 21" stroke="white" stroke-width="2"/>
-            <circle cx="18" cy="10" r="3" stroke="var(--primary)" stroke-width="2"/>
-            <line x1="20" y1="12" x2="22" y2="14" stroke="var(--primary)" stroke-width="2"/>
-        </svg>
-        <h1 class="lang-titulo" style="margin:0 0 20px 0; font-size:1.6rem; letter-spacing: 1px;">ENCONTRE O IMPOSTOR</h1>
-        <button class="btn-main lang-btnLocal" onclick="initMode('local')">📱 MODO LOCAL</button>
-        <button class="btn-main lang-btnOnline" onclick="initMode('online')">🌐 MODO ONLINE</button>
-        <button class="btn-main btn-outline lang-comoJogar" onclick="toggleTutorial(true)">COMO JOGAR?</button>
-    </div>
-
-    <div class="card hidden" id="screen-setup-local">
-        <h2 class="lang-jogoLocal">JOGO LOCAL</h2>
-        <div id="local-names-container">
-            <input type="text" class="local-name-in" placeholder="Jogador 1">
-            <input type="text" class="local-name-in" placeholder="Jogador 2">
-            <input type="text" class="local-name-in" placeholder="Jogador 3">
-        </div>
-        <button class="btn-main btn-outline lang-maisJogador" onclick="addLocalField()">+ JOGADOR</button>
-        <select id="local-theme"></select>
-        <button class="btn-main lang-comecar" onclick="startLocalGame()">COMEÇAR</button>
-    </div>
-
-    <div class="card hidden" id="screen-login">
-        <h2 class="lang-online">ONLINE</h2>
-        <input type="text" id="user-name" placeholder="Seu apelido">
-        <button class="btn-main lang-entrar" onclick="enterOnlineMenu()">ENTRAR</button>
-        <button class="btn-main btn-outline" onclick="showScreen('screen-home')">VOLTAR</button>
-    </div>
-
-    <div class="card hidden" id="screen-menu-online">
-        <h3><span class="lang-ola">Olá, </span><span id="display-name" style="color:var(--accent)"></span></h3>
-        <button class="btn-main lang-criarSala" onclick="showScreen('screen-create-online')">CRIAR SALA</button>
-        <button class="btn-main btn-outline lang-entrarSala" onclick="showScreen('screen-join-online')">ENTRAR EM SALA</button>
-    </div>
-
-    <div class="card hidden" id="screen-create-online">
-        <h3 class="lang-tema">Tema</h3>
-        <select id="room-theme"></select>
-        <button class="btn-main lang-criarSala" onclick="createRoomAction()">CRIAR SALA</button>
-    </div>
-
-    <div class="card hidden" id="screen-join-online">
-        <input type="text" id="join-code" placeholder="CÓDIGO" maxlength="4">
-        <button class="btn-main lang-entrar" onclick="joinRoomAction()">ENTRAR</button>
-    </div>
-
-    <div class="card hidden" id="screen-lobby">
-        <div style="font-size:0.8rem; color:var(--primary)">CÓDIGO DA SALA</div>
-        <div class="room-code" id="display-code">----</div>
-        
-        <button class="btn-main" style="background: #25D366; border-bottom: 4px solid #128C7E; color: white; margin-bottom: 15px;" onclick="convidarAmigos()">
-            📢 CONVIDAR AMIGOS
-        </button>
-        
-        <div id="player-list" style="margin: 20px 0;"></div>
-        <button class="btn-main hidden" id="host-start-btn" onclick="hostStartGame()">COMEÇAR</button>
-        <p id="lobby-msg">Aguardando host...</p>
-    </div>
-
-    <div class="card hidden" id="screen-game">
-        <h2 id="game-player-name" style="color:var(--primary)">---</h2>
-        <div id="game-content" class="hidden">
-            <div class="secret-box" id="game-word">---</div>
-            <div id="game-fake-hint" class="hidden">
-                <small class="lang-suaCobertura">Sua Cobertura:</small><br>
-                <b id="game-hint-text" style="color:white; font-size: 1.2rem;">---</b>
-            </div>
-        </div>
-        <button class="btn-main" id="view-btn" onclick="toggleView()">VER PALAVRA</button>
-        <button class="btn-main btn-danger hidden" id="host-reveal-btn" onclick="rtdb.ref('rooms/'+currentRoom).update({status:'voting'})">IR PARA VOTAÇÃO</button>
-    </div>
-
-    <div class="card hidden" id="screen-voting">
-        <h2 class="lang-horaVotar" style="color:var(--accent)">VOTAÇÃO</h2>
-        <p style="font-size:0.9rem">Quem é o Impostor?</p>
-        <div id="voting-list" style="display:flex; flex-direction:column; gap:8px; margin: 15px 0;"></div>
-        <button class="btn-main btn-danger hidden" id="host-finish-vote-btn" onclick="hostTriggerReveal()">REVELAR TUDO</button>
-    </div>
-
-    <div class="card hidden" id="screen-end">
-        <h1 class="lang-fim">FIM!</h1>
-        <div style="background:#000; padding:20px; border-radius:30px; border:2px solid var(--primary); margin-bottom: 15px;">
-            <p class="lang-impostorEra" style="font-size:0.8rem; margin:0; color:#888;">O IMPOSTOR ERA:</p>
-            <h2 id="end-fakes" style="color:var(--accent); margin:5px 0; font-size: 2rem;">---</h2>
-            <hr style="border:0; border-top:1px solid #222; margin:15px 0;">
-            <p class="lang-palavraEra" style="font-size:0.8rem; margin:0; color:#888;">A PALAVRA ERA:</p>
-            <h2 id="end-word" style="color:white; margin:5px 0; font-size: 1.5rem;">---</h2>
-        </div>
-        <button class="btn-main hidden" id="host-reset-btn" onclick="hostResetRoom()">NOVA RODADA</button>
-        <button class="btn-main btn-outline" onclick="location.reload()">SAIR DO JOGO</button>
-    </div>
-
-    <div id="chat-toggle-btn" class="chat-toggle hidden" onclick="toggleChat()">💬</div>
-    <div id="chat-container">
-        <div style="padding:12px; background:var(--primary); font-size:0.9rem; font-weight:900; text-align: center;">CHAT DA SALA</div>
-        <div id="chat-messages"></div>
-        <div style="display:flex; padding:10px; gap:5px; background: #111;">
-            <input type="text" id="chat-input" placeholder="..." style="margin:0; flex:1; text-align: left;" onkeypress="if(event.key==='Enter') sendMessage()">
-            <button onclick="sendMessage()" class="btn-main" style="margin:0; width:auto; padding:0 20px;">✓</button>
-        </div>
-    </div>
-
-    <div id="modal-tutorial" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:100; display:flex; align-items:center; justify-content:center; backdrop-filter: blur(4px);">
-        <div class="card" style="max-width:320px; border-color: var(--accent);">
-            <h2 class="lang-comoJogar" style="color:var(--accent)">COMO JOGAR?</h2>
-            <p id="tut-desc" style="font-size:0.9rem; text-align:left; line-height: 1.5;"></p>
-            <button class="btn-main lang-entendi" onclick="toggleTutorial(false)">ENTENDI!</button>
-        </div>
-    </div>
-
-    <script>
-        // CONFIG FIREBASE
-        const firebaseConfig = {
-            apiKey: "AIzaSyD1kim_nzDFyrflyF4uA_71iO3AOJXqFl0",
-            authDomain: "guess-the-impostor-c4fe5.firebaseapp.com",
-            databaseURL: "https://guess-the-impostor-c4fe5-default-rtdb.firebaseio.com",
-            projectId: "guess-the-impostor-c4fe5",
-            storageBucket: "guess-the-impostor-c4fe5.firebasestorage.app",
-            messagingSenderId: "298891967259",
-            appId: "1:298891967259:web:c2cfa4cc5d2fdb4c15f1be"
-        };
-        firebase.initializeApp(firebaseConfig);
-        const rtdb = firebase.database();
-
-        let idiomaAtual = 'pt'; // <-- DECLARADA APENAS UMA VEZ!
-        
-        const linguas = {
-            pt: {
-                titulo: "DETETIVE", btnLocal: "📱 MODO LOCAL", btnOnline: "🌐 MODO ONLINE", comoJogar: "COMO JOGAR?",
-                jogoLocal: "JOGO LOCAL", maisJogador: "+ JOGADOR", comecar: "COMEÇAR", online: "ONLINE",
-                entrar: "ENTRAR", ola: "Olá, ", criarSala: "CRIAR SALA", entrarSala: "ENTRAR EM SALA",
-                tema: "Escolha o Tema", aguardando: "Aguardando host...", suaCobertura: "Sua Cobertura:", verPalavra: "VER PALAVRA",
-                horaVotar: "VOTAÇÃO", fim: "FIM DE JOGO", impostorEra: "O IMPOSTOR ERA:", palavraEra: "A PALAVRA ERA:",
-                entendi: "ENTENDI!", instrucoes: "1. Todos recebem uma palavra secreta.<br>2. O Impostor não sabe a palavra, mas recebe uma DICA.<br>3. Cada um diz uma característica da palavra.<br>4. No fim, votem em quem vocês acham que está mentindo!",
-                fake: "VOCÊ É O IMPOSTOR!", temas: { geral: "✨ GERAL", animais: "🦁 ANIMAIS", comida: "🍕 COMIDAS", profissoes: "👷 PROFISSÕES", objetos: "🔑 OBJETOS", lugares: "🌎 LUGARES", marcas: "®️ MARCAS", filmes: "🎬 FILMES" }
-            },
-            en: {
-                titulo: "DETECTIVE", btnLocal: "📱 LOCAL MODE", btnOnline: "🌐 ONLINE MODE", comoJogar: "HOW TO PLAY?",
-                jogoLocal: "LOCAL GAME", maisJogador: "+ PLAYER", comecar: "START", online: "ONLINE",
-                entrar: "JOIN", ola: "Hello, ", criarSala: "CREATE ROOM", entrarSala: "JOIN ROOM",
-                tema: "Choose Theme", aguardando: "Waiting for host...", suaCobertura: "Your Cover:", verPalavra: "SHOW WORD",
-                horaVotar: "VOTING TIME", fim: "GAME OVER", impostorEra: "THE IMPOSTOR WAS:", palavraEra: "THE WORD WAS:",
-                entendi: "GOT IT!", instrucoes: "1. Everyone gets a secret word.<br>2. The Impostor doesn't know it, but gets a HINT.<br>3. Each player says one trait of the word.<br>4. Finally, vote on who you think is lying!",
-                fake: "YOU ARE THE IMPOSTOR!", temas: { geral: "✨ GENERAL", animais: "🦁 ANIMALS", comida: "🍕 FOOD", profissoes: "👷 PROFESSIONS", objetos: "🔑 OBJECTS", lugares: "🌎 PLACES", marcas: "®️ BRANDS", filmes: "🎬 MOVIES" }
-            }
-        };
-
-        // BANCO DE PALAVRAS COMPLETO
-        const wordBank = {
-            animais: [{pt:["Leão","Juba"],en:["Lion","Mane"]},{pt:["Elefante","Tromba"],en:["Elephant","Trunk"]},{pt:["Girafa","Pescoço"],en:["Giraffe","Neck"]},{pt:["Tubarão","Dentes"],en:["Shark","Teeth"]},{pt:["Cobra","Veneno"],en:["Snake","Venom"]},{pt:["Pinguim","Gelo"],en:["Penguin","Ice"]},{pt:["Macaco","Banana"],en:["Monkey","Banana"]},{pt:["Jacaré","Pântano"],en:["Alligator","Swamp"]},{pt:["Cachorro","Osso"],en:["Dog","Bone"]},{pt:["Gato","Rato"],en:["Cat","Mouse"]},{pt:["Morcego","Caverna"],en:["Bat","Cave"]},{pt:["Urso","Mel"],en:["Bear","Honey"]},{pt:["Águia","Voo"],en:["Eagle","Flight"]},{pt:["Aranha","Teia"],en:["Spider","Web"]},{pt:["Cavalo","Ferradura"],en:["Horse","Horseshoe"]},{pt:["Abelha","Colmeia"],en:["Bee","Hive"]},{pt:["Canguru","Bolsa"],en:["Kangaroo","Pouch"]},{pt:["Zebra","Listras"],en:["Zebra","Stripes"]},{pt:["Lobo","Lua"],en:["Wolf","Moon"]},{pt:["Formiga","Força"],en:["Ant","Strength"]},{pt:["Baleia","Oceano"],en:["Whale","Ocean"]},{pt:["Sapo","Língua"],en:["Frog","Tongue"]},{pt:["Galinha","Ovo"],en:["Chicken","Egg"]},{pt:["Porco","Lama"],en:["Pig","Mud"]},{pt:["Vaca","Leite"],en:["Cow","Milk"]},{pt:["Coelho","Cenoura"],en:["Rabbit","Carrot"]},{pt:["Polvo","Tinta"],en:["Octopus","Ink"]},{pt:["Panda","Bambu"],en:["Panda","Bamboo"]},{pt:["Esquilo","Noz"],en:["Squirrel","Nut"]},{pt:["Papagaio","Fala"],en:["Parrot","Speech"]}],
-            comida: [{pt:["Sushi","Peixe"],en:["Sushi","Fish"]},{pt:["Pizza","Massa"],en:["Pizza","Dough"]},{pt:["Hambúrguer","Pão"],en:["Burger","Bread"]},{pt:["Lasanha","Itália"],en:["Lasagna","Italy"]},{pt:["Taco","Pimenta"],en:["Taco","Pepper"]},{pt:["Pudim","Doce"],en:["Pudding","Sweet"]},{pt:["Pipoca","Sal"],en:["Popcorn","Salt"]},{pt:["Sorvete","Cone"],en:["Ice Cream","Cone"]},{pt:["Bolo","Festa"],en:["Cake","Party"]},{pt:["Hot Dog","Salsicha"],en:["Hot Dog","Sausage"]},{pt:["Coxinha","Frango"],en:["Coxinha","Chicken"]},{pt:["Churrasco","Carne"],en:["BBQ","Meat"]},{pt:["Açaí","Roxo"],en:["Açaí","Purple"]},{pt:["Brigadeiro","Chocolate"],en:["Brigadeiro","Chocolate"]},{pt:["Strogonoff","Creme"],en:["Stroganoff","Cream"]},{pt:["Espaguete","Garfo"],en:["Spaghetti","Fork"]},{pt:["Omelete","Ovo"],en:["Omelet","Egg"]},{pt:["Pão de Queijo","Minas"],en:["Cheese Bread","Cheese"]},{pt:["Feijoada","Feijão"],en:["Feijoada","Beans"]},{pt:["Salada","Alface"],en:["Salad","Lettuce"]},{pt:["Sopa","Colher"],en:["Soup","Spoon"]},{pt:["Gelatina","Gelada"],en:["Jello","Cold"]},{pt:["Torta","Forno"],en:["Pie","Oven"]},{pt:["Panqueca","Chapa"],en:["Pancake","Griddle"]},{pt:["Tapioca","Branca"],en:["Tapioca","White"]},{pt:["Cuscuz","Amarelo"],en:["Couscous","Yellow"]},{pt:["Miojo","Rápido"],en:["Ramen","Quick"]},{pt:["Yakissoba","China"],en:["Yakisoba","China"]},{pt:["Guacamole","Abacate"],en:["Guacamole","Avocado"]},{pt:["Donut","Furo"],en:["Donut","Hole"]}],
-            profissoes: [{pt:["Médico","Saúde"],en:["Doctor","Health"]},{pt:["Bombeiro","Fogo"],en:["Firefighter","Fire"]},{pt:["Astronauta","Nave"],en:["Astronaut","Ship"]},{pt:["Dentista","Boca"],en:["Dentist","Mouth"]},{pt:["Piloto","Manche"],en:["Pilot","Joystick"]},{pt:["Juiz","Toga"],en:["Judge","Robe"]},{pt:["Pintor","Pincel"],en:["Painter","Brush"]},{pt:["Programador","Teclado"],en:["Programmer","Keyboard"]},{pt:["Professor","Aula"],en:["Teacher","Class"]},{pt:["Policial","Lei"],en:["Police Officer","Law"]},{pt:["Cozinheiro","Fogão"],en:["Chef","Stove"]},{pt:["Veterinário","Bicho"],en:["Vet","Animal"]},{pt:["Advogado","Processo"],en:["Lawyer","Lawsuit"]},{pt:["Arquiteto","Planta"],en:["Architect","Blueprint"]},{pt:["Fotógrafo","Lente"],en:["Photographer","Lens"]},{pt:["Cantor","Microfone"],en:["Singer","Microphone"]},{pt:["Dançarino","Ritmo"],en:["Dancer","Rhythm"]},{pt:["Garçom","Bandeja"],en:["Waiter","Tray"]},{pt:["Enfermeiro","Injeção"],en:["Nurse","Injection"]},{pt:["Cientista","Tubo"],en:["Scientist","Tube"]},{pt:["Escritor","Livro"],en:["Writer","Book"]},{pt:["Eletricista","Fio"],en:["Electrician","Wire"]},{pt:["Mecânico","Graxa"],en:["Mechanic","Grease"]},{pt:["Pescador","Isca"],en:["Fisherman","Bait"]},{pt:["Ator","Palco"],en:["Actor","Stage"]},{pt:["Gari","Vassoura"],en:["Street Sweeper","Broom"]},{pt:["Jornalista","Notícia"],en:["Journalist","News"]},{pt:["Carteiro","Carta"],en:["Mailman","Letter"]},{pt:["Fazendeiro","Trator"],en:["Farmer","Tractor"]},{pt:["Engenheiro","Capacete"],en:["Engineer","Helmet"]}],
-            objetos: [{pt:["Celular","Bateria"],en:["Phone","Battery"]},{pt:["Relógio","Pulso"],en:["Watch","Wrist"]},{pt:["Chave","Fechadura"],en:["Key","Lock"]},{pt:["Caneta","Tinta"],en:["Pen","Ink"]},{pt:["Espelho","Vidro"],en:["Mirror","Glass"]},{pt:["Mochila","Alça"],en:["Backpack","Strap"]},{pt:["Tesoura","Corte"],en:["Scissors","Cut"]},{pt:["Computador","Mouse"],en:["Computer","Mouse"]},{pt:["Óculos","Lente"],en:["Glasses","Lens"]},{pt:["Violão","Corda"],en:["Guitar","String"]},{pt:["Martelo","Prego"],en:["Hammer","Nail"]},{pt:["Lanterna","Pilha"],en:["Flashlight","Battery"]},{pt:["Cadeira","Encosto"],en:["Chair","Backrest"]},{pt:["Mesa","Pé"],en:["Table","Leg"]},{pt:["Garrafa","Tampa"],en:["Bottle","Cap"]},{pt:["Lápis","Grafite"],en:["Pencil","Graphite"]},{pt:["Borracha","Apagar"],en:["Eraser","Erase"]},{pt:["Caderno","Folha"],en:["Notebook","Page"]},{pt:["Televisão","Controle"],en:["Television","Remote"]},{pt:["Ventilador","Hélice"],en:["Fan","Blade"]},{pt:["Almofada","Macio"],en:["Cushion","Soft"]},{pt:["Tapete","Chão"],en:["Rug","Floor"]},{pt:["Vaso","Planta"],en:["Vase","Plant"]},{pt:["Pente","Dente"],en:["Comb","Tooth"]},{pt:["Toalha","Banho"],en:["Towel","Bath"]},{pt:["Sabonete","Cheiro"],en:["Soap","Scent"]},{pt:["Escova","Pasta"],en:["Brush","Paste"]},{pt:["Guarda-chuva","Chuva"],en:["Umbrella","Rain"]},{pt:["Fone de Ouvido","Som"],en:["Headphones","Sound"]},{pt:["Carteira","Dinheiro"],en:["Wallet","Money"]}],
-            lugares: [{pt:["Paris","França"],en:["Paris","France"]},{pt:["Egito","Deserto"],en:["Egypt","Desert"]},{pt:["Praia","Onda"],en:["Beach","Wave"]},{pt:["Cinema","Poltrona"],en:["Cinema","Seat"]},{pt:["Aeroporto","Portão"],en:["Airport","Gate"]},{pt:["Zoológico","Grade"],en:["Zoo","Cage"]},{pt:["Ilha","Barco"],en:["Island","Boat"]},{pt:["Hospital","Maca"],en:["Hospital","Stretcher"]},{pt:["Estádio","Campo"],en:["Stadium","Field"]},{pt:["Museu","Exposição"],en:["Museum","Exhibition"]},{pt:["Biblioteca","Estante"],en:["Library","Shelf"]},{pt:["Igreja","Sino"],en:["Church","Bell"]},{pt:["Parque","Banco"],en:["Park","Bench"]},{pt:["Shopping","Escada"],en:["Mall","Stairs"]},{pt:["Padaria","Balcão"],en:["Bakery","Counter"]},{pt:["Escola","Pátio"],en:["School","Courtyard"]},{pt:["Academia","Peso"],en:["Gym","Weight"]},{pt:["Farmácia","Remédio"],en:["Pharmacy","Medicine"]},{pt:["Banco","Dinheiro"],en:["Bank","Money"]},{pt:["Cemitério","Túmulo"],en:["Cemetery","Grave"]},{pt:["Circo","Lona"],en:["Circus","Canvas"]},{pt:["Floresta","Trilha"],en:["Forest","Trail"]},{pt:["Cachoeira","Queda"],en:["Waterfall","Fall"]},{pt:["Montanha","Pico"],en:["Mountain","Peak"]},{pt:["Caverna","Escuro"],en:["Cave","Dark"]},{pt:["Restaurante","Menu"],en:["Restaurant","Menu"]},{pt:["Hotel","Quarto"],en:["Hotel","Room"]},{pt:["Supermercado","Carrinho"],en:["Supermarket","Cart"]},{pt:["Posto de Gasolina","Bomba"],en:["Gas Station","Pump"]},{pt:["Teatro","Cortina"],en:["Theater","Curtain"]}],
-            marcas: [{pt:["Nike","Swoosh"],en:["Nike","Swoosh"]},{pt:["Apple","iPhone"],en:["Apple","iPhone"]},{pt:["Netflix","Série"],en:["Netflix","Series"]},{pt:["Disney","Castelo"],en:["Disney","Castle"]},{pt:["McDonalds","M"],en:["McDonalds","M"]},{pt:["Google","Pesquisa"],en:["Google","Search"]},{pt:["Coca-Cola","Lata"],en:["Coca-Cola","Can"]},{pt:["Ferrari","Vermelho"],en:["Ferrari","Red"]},{pt:["WhatsApp","Mensagem"],en:["WhatsApp","Message"]},{pt:["Instagram","Story"],en:["Instagram","Story"]},{pt:["Amazon","Caixa"],en:["Amazon","Box"]},{pt:["Adidas","Listra"],en:["Adidas","Stripe"]},{pt:["Samsung","Coreia"],en:["Samsung","Korea"]},{pt:["Sony","PlayStation"],en:["Sony","PlayStation"]},{pt:["Microsoft","Windows"],en:["Microsoft","Windows"]},{pt:["Lego","Bloco"],en:["Lego","Block"]},{pt:["Barbie","Rosa"],en:["Barbie","Pink"]},{pt:["Uber","Carro"],en:["Uber","Car"]},{pt:["YouTube","Vídeo"],en:["YouTube","Video"]},{pt:["Spotify","Playlist"],en:["Spotify","Playlist"]}],
-            filmes: [{pt:["Batman","Capa"],en:["Batman","Cape"]},{pt:["Harry Potter","Varinha"],en:["Harry Potter","Wand"]},{pt:["Shrek","Pântano"],en:["Shrek","Swamp"]},{pt:["Matrix","Verde"],en:["Matrix","Green"]},{pt:["Titanic","Iceberg"],en:["Titanic","Iceberg"]},{pt:["Frozen","Neve"],en:["Frozen","Snow"]},{pt:["Vingadores","Joias"],en:["Avengers","Jewels"]},{pt:["Star Wars","Força"],en:["Star Wars","Force"]},{pt:["Coringa","Maquiagem"],en:["Joker","Makeup"]},{pt:["Avatar","Natureza"],en:["Avatar","Nature"]},{pt:["Jurassic Park","DNA"],en:["Jurassic Park","DNA"]},{pt:["O Rei Leão","Pedra"],en:["The Lion King","Rock"]},{pt:["Toy Story","Brinquedo"],en:["Toy Story","Toy"]},{pt:["Procurando Nemo","Aquário"],en:["Finding Nemo","Aquarium"]},{pt:["Up","Balão"],en:["Up","Balloon"]},{pt:["Madagascar","Zebra"],en:["Madagascar","Zebra"]},{pt:["Minions","Amarelo"],en:["Minions","Yellow"]},{pt:["Cinderela","Sapato"],en:["Cinderella","Shoe"]},{pt:["Homem-Aranha","Teia"],en:["Spider-Man","Web"]},{pt:["Coraline","Botão"],en:["Coraline","Button"]}]
-        };
-        wordBank.geral = [...wordBank.animais, ...wordBank.comida, ...wordBank.profissoes, ...wordBank.objetos, ...wordBank.lugares, ...wordBank.marcas, ...wordBank.filmes];
-
-        let myName="", currentRoom="", isHost=false, onlineData=null, localPlayers=[], localIdx=0, localFakeIdx=-1, localPair=[];
-
-        function showScreen(id){
-            document.querySelectorAll('.card').forEach(c=>c.classList.add('hidden'));
-            document.getElementById(id).classList.remove('hidden');
-        }
-
-        function trocarIdioma(sigla){
-            idiomaAtual = sigla; const t = linguas[sigla];
-            document.querySelectorAll('.lang-titulo').forEach(e=>e.innerText=t.titulo);
-            document.querySelectorAll('.lang-btnLocal').forEach(e=>e.innerText=t.btnLocal);
-            document.querySelectorAll('.lang-btnOnline').forEach(e=>e.innerText=t.btnOnline);
-            document.querySelectorAll('.lang-comoJogar').forEach(e=>e.innerText=t.comoJogar);
-            document.querySelectorAll('.lang-jogoLocal').forEach(e=>e.innerText=t.jogoLocal);
-            document.querySelectorAll('.lang-maisJogador').forEach(e=>e.innerText=t.maisJogador);
-            document.querySelectorAll('.lang-comecar').forEach(e=>e.innerText=t.comecar);
-            document.querySelectorAll('.lang-online').forEach(e=>e.innerText=t.online);
-            document.querySelectorAll('.lang-entrar').forEach(e=>e.innerText=t.entrar);
-            document.querySelectorAll('.lang-ola').forEach(e=>e.innerText=t.ola);
-            document.querySelectorAll('.lang-criarSala').forEach(e=>e.innerText=t.criarSala);
-            document.querySelectorAll('.lang-entrarSala').forEach(e=>e.innerText=t.entrarSala);
-            document.querySelectorAll('.lang-tema').forEach(e=>e.innerText=t.tema);
-            document.querySelectorAll('.lang-aguardando').forEach(e=>e.innerText=t.aguardando);
-            document.querySelectorAll('.lang-suaCobertura').forEach(e=>e.innerText=t.suaCobertura);
-            document.querySelectorAll('.lang-verPalavra').forEach(e=>e.innerText=t.verPalavra);
-            document.querySelectorAll('.lang-horaVotar').forEach(e=>e.innerText=t.horaVotar);
-            document.querySelectorAll('.lang-fim').forEach(e=>e.innerText=t.fim);
-            document.querySelectorAll('.lang-impostorEra').forEach(e=>e.innerText=t.impostorEra);
-            document.querySelectorAll('.lang-palavraEra').forEach(e=>e.innerText=t.palavraEra);
-            document.querySelectorAll('.lang-entendi').forEach(e=>e.innerText=t.entendi);
-            document.getElementById('tut-desc').innerHTML = t.instrucoes;
-            
-            const localTheme = document.getElementById('local-theme');
-            const roomTheme = document.getElementById('room-theme');
-            [localTheme, roomTheme].forEach(sel => {
-                if(!sel) return; sel.innerHTML = "";
-                Object.keys(t.temas).forEach(k => {
-                    let opt = document.createElement('option'); opt.value = k; opt.innerText = t.temas[k]; sel.appendChild(opt);
-                });
-            });
-        }
-
-        function initMode(m){ m==='local' ? showScreen('screen-setup-local') : showScreen('screen-login'); }
-        function toggleTutorial(s){ document.getElementById('modal-tutorial').classList.toggle('hidden', !s); }
-        function addLocalField(){
-            let inp = document.createElement('input'); inp.className='local-name-in';
-            inp.placeholder = (idiomaAtual==='pt'?'Jogador ':'Player ') + (document.querySelectorAll('.local-name-in').length+1);
-            document.getElementById('local-names-container').appendChild(inp);
-        }
-
-        function startLocalGame(){
-            localPlayers = Array.from(document.querySelectorAll('.local-name-in')).map((i,k)=>i.value || i.placeholder);
-            if(localPlayers.length<3) return alert("Mínimo 3 jogadores!");
-            const theme = document.getElementById('local-theme').value;
-            localPair = wordBank[theme][Math.floor(Math.random()*wordBank[theme].length)];
-            localFakeIdx = Math.floor(Math.random()*localPlayers.length);
-            localIdx = 0; setupLocalTurn();
-        }
-
-        function setupLocalTurn(){
-            showScreen('screen-game');
-            document.getElementById('game-player-name').innerText = localPlayers[localIdx];
-            document.getElementById('game-content').classList.add('hidden');
-            document.getElementById('view-btn').innerText = linguas[idiomaAtual].verPalavra;
-            document.getElementById('host-reveal-btn').classList.add('hidden');
-            
-            const isFake = (localIdx === localFakeIdx);
-            document.getElementById('game-word').innerText = isFake ? linguas[idiomaAtual].fake : localPair[idiomaAtual][0];
-            document.getElementById('game-word').style.color = isFake ? "var(--accent)" : "white";
-            document.getElementById('game-fake-hint').classList.toggle('hidden', !isFake);
-            document.getElementById('game-hint-text').innerText = localPair[idiomaAtual][1];
-        }
-
-        function toggleView(){
-            const content = document.getElementById('game-content');
-            if(content.classList.contains('hidden')){
-                content.classList.remove('hidden');
-                document.getElementById('view-btn').innerText = "OK!";
-            } else {
-                if(localIdx < localPlayers.length - 1){ localIdx++; setupLocalTurn(); }
-                else { 
-                    showScreen('screen-end'); 
-                    document.getElementById('end-fakes').innerText=localPlayers[localFakeIdx]; 
-                    document.getElementById('end-word').innerText=localPair[idiomaAtual][0]; 
-                    document.getElementById('host-reset-btn').classList.add('hidden');
-                }
-            }
-        }
-
-        function enterOnlineMenu(){
-            myName = document.getElementById('user-name').value.trim();
-            if(!myName) return alert("Diga seu nome!"); 
-            document.getElementById('display-name').innerText = myName;
-            showScreen('screen-menu-online');
-        }
-
-        function createRoomAction(){
-            const code = Math.floor(1000 + Math.random()*9000).toString();
-            rtdb.ref('rooms/'+code).set({ host:myName, theme:document.getElementById('room-theme').value, status:"waiting", players:{[myName]:true} });
-            joinRoomLogic(code);
-        }
-
-        function joinRoomAction(){
-            const code = document.getElementById('join-code').value;
-            rtdb.ref('rooms/'+code).once('value', s => {
-                if(s.exists()){ rtdb.ref(`rooms/${code}/players/${myName}`).set(true); joinRoomLogic(code); }
-                else alert("Sala não encontrada!");
-            });
-        }
-
-        function joinRoomLogic(code){
-            currentRoom = code; showScreen('screen-lobby');
-            document.getElementById('display-code').innerText = code;
-            document.getElementById('chat-toggle-btn').classList.remove('hidden');
-            rtdb.ref('rooms/'+code).on('value', s => {
-                const data = s.val(); if(!data) return;
-                onlineData = data; isHost = (data.host === myName);
-                document.getElementById('player-list').innerHTML = Object.keys(data.players).map(p => `<span class="player-tag">${p} ${p===data.host?'👑':''}</span>`).join("");
-                document.getElementById('host-start-btn').classList.toggle('hidden', !isHost || data.status !== "waiting");
-                if(data.status === "playing") setupOnlineGame(data);
-                if(data.status === "voting") setupOnlineVoting(data);
-                if(data.status === "revealing") setupOnlineEnd(data);
-                if(data.status === "waiting") showScreen('screen-lobby');
-            });
-            rtdb.ref(`rooms/${code}/chat`).on('value', s => {
-                const box = document.getElementById('chat-messages'); box.innerHTML = "";
-                s.forEach(c => { box.innerHTML += `<div class="msg"><b>${c.val().name}:</b> ${c.val().msg}</div>`; });
-                box.scrollTop = box.scrollHeight;
-            });
-        }
-
-        function hostStartGame(){
-            const theme = onlineData.theme; const pair = wordBank[theme][Math.floor(Math.random()*wordBank[theme].length)];
-            const players = Object.keys(onlineData.players); const fake = players[Math.floor(Math.random()*players.length)];
-            rtdb.ref('rooms/'+currentRoom).update({ status:"playing", wordPT:pair.pt[0], hintPT:pair.pt[1], wordEN:pair.en[0], hintEN:pair.en[1], fake:fake, votes:null });
-        }
-
-        function setupOnlineGame(data){
-            showScreen('screen-game'); document.getElementById('game-player-name').innerText = myName;
-            const isFake = (data.fake === myName);
-            const word = (idiomaAtual==='pt' ? data.wordPT : data.wordEN);
-            const hint = (idiomaAtual==='pt' ? data.hintPT : data.hintEN);
-            document.getElementById('game-content').classList.add('hidden');
-            document.getElementById('view-btn').innerText = linguas[idiomaAtual].verPalavra;
-            document.getElementById('game-word').innerText = isFake ? linguas[idiomaAtual].fake : word;
-            document.getElementById('game-word').style.color = isFake ? "var(--accent)" : "white";
-            document.getElementById('game-fake-hint').classList.toggle('hidden', !isFake);
-            document.getElementById('game-hint-text').innerText = hint;
-            document.getElementById('view-btn').onclick = () => document.getElementById('game-content').classList.toggle('hidden');
-            if(isHost) document.getElementById('host-reveal-btn').classList.remove('hidden');
-        }
-
-        function setupOnlineVoting(data){
-            showScreen('screen-voting'); const list = document.getElementById('voting-list'); list.innerHTML = "";
-            Object.keys(data.players).forEach(p => {
-                let b = document.createElement('button'); b.className='btn-main btn-outline'; b.innerText=p;
-                b.onclick = () => { rtdb.ref(`rooms/${currentRoom}/votes/${myName}`).set(p); list.innerHTML="<h3 style='color:var(--primary)'>VOTO REGISTRADO!</h3>"; };
-                list.appendChild(b);
-            });
-            if(isHost) document.getElementById('host-finish-vote-btn').classList.remove('hidden');
-        }
-
-        function hostTriggerReveal(){ rtdb.ref('rooms/'+currentRoom).update({status:"revealing"}); }
-
-        function setupOnlineEnd(data){
-            showScreen('screen-end'); 
-            document.getElementById('end-fakes').innerText = data.fake;
-            document.getElementById('end-word').innerText = (idiomaAtual==='pt' ? data.wordPT : data.wordEN);
-            if(isHost) document.getElementById('host-reset-btn').classList.remove('hidden');
-        }
-
-        function hostResetRoom(){ rtdb.ref('rooms/'+currentRoom).update({status:"waiting", fake:null, votes:null, chat:null}); }
-        function toggleChat() { 
-            const chat = document.getElementById('chat-container');
-            const btn = document.getElementById('chat-toggle-btn');
-            chat.classList.toggle('open'); 
-            
-            // Se o chat abrir, empurra o botão para cima e muda a cor/ícone
-            if (chat.classList.contains('open')) {
-                btn.style.bottom = 'calc(40% + 15px)';
-                btn.style.background = 'var(--danger)';
-                btn.innerText = '❌';
-            } else {
-                // Se fechar, volta para o padrão no canto inferior
-                btn.style.bottom = '20px';
-                btn.style.background = 'var(--primary)';
-                btn.innerText = '💬';
-            }
-        }
-        function sendMessage(){
-            const inp = document.getElementById('chat-input'); if(!inp.value.trim()) return;
-            rtdb.ref(`rooms/${currentRoom}/chat`).push({name:myName, msg:inp.value}); inp.value="";
-        }
-
-        window.onload = () => trocarIdioma('pt');
-        function convidarAmigos() {
-    const código = document.getElementById('display-code').innerText;
-    const urlSugerida = window.location.href; // Pega o link do seu site no GitHub
-    
-    const textoMensagem = `🕵️‍♂️ *DETETIVE: QUEM É O FAKE?*\n\nBora jogar? O código da sala é: *${código}*\n\nEntre aqui: ${urlSugerida}`;
-
-    // Tenta usar o compartilhamento nativo do celular
-    if (navigator.share) {
-        navigator.share({
-            title: 'Detetive: Quem é o Fake?',
-            text: textoMensagem,
-            url: urlSugerida,
-        }).catch(err => console.log('Erro ao compartilhar', err));
-    } else {
-        // Se estiver no PC (onde não tem navigator.share), copia para o teclado
-        navigator.clipboard.writeText(textoMensagem);
-        alert("Link e código copiados para a área de transferência! Cole para seus amigos.");
-    }
+<style>
+:root{
+  --ink:#121014; --ink2:#1a171c; --ink3:#231f25;
+  --paper:#efe6d6; --muted:#a69c8e; --faint:#6f675e;
+  --line:rgba(239,230,214,.10); --line2:rgba(239,230,214,.18);
+  --amber:#e8a838; --amber-d:#b97d1c; --amber-soft:rgba(232,168,56,.12);
+  --red:#e2484f; --red-soft:rgba(226,72,79,.12);
+  --green:#86b86a; --green-soft:rgba(134,184,106,.12);
+  --display:"Bricolage Grotesque",ui-sans-serif,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --r:18px; --shadow:0 30px 70px -20px rgba(0,0,0,.65);
 }
-// REGISTRO PARA FUNCIONAR OFFLINE E INSTALAR
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js')
-                    .then(reg => console.log('Service Worker registrado com sucesso!', reg))
-                    .catch(err => console.log('Falha ao registrar Service Worker:', err));
-            });
-        }
-    </script>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:var(--display);color:var(--paper);background:var(--ink);
+  min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1100px 700px at 78% -10%,rgba(232,168,56,.13),transparent 60%),
+    radial-gradient(800px 600px at -10% 110%,rgba(226,72,79,.07),transparent 60%),
+    var(--ink);
+}
+/* grain + scanline overlay */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.06;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+::selection{background:var(--amber);color:var(--ink)}
+
+.app{position:relative;z-index:2;width:100%;min-height:100vh;display:flex;justify-content:center;
+  padding:max(20px,env(safe-area-inset-top)) 16px max(48px,env(safe-area-inset-bottom))}
+.shell{width:min(1040px,100%)}
+
+/* topbar */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 auto 22px;padding-bottom:16px;border-bottom:1px dashed var(--line2)}
+.brand-mini{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.2px;font-size:1.02rem;cursor:pointer}
+.brand-mini svg{width:34px;height:34px}
+.version{font-family:var(--mono);font-size:.68rem;letter-spacing:1.2px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.version::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px var(--red-soft);animation:blink 1.6s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* screens */
+.screen{display:none}
+.screen.active{display:block;animation:enter .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+.panel{
+  position:relative;width:min(1040px,100%);margin:auto;padding:34px;
+  background:linear-gradient(180deg,var(--ink2),#151217);
+  border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);
+}
+.panel.narrow{width:min(560px,100%)}
+/* paper-clip tab on narrow panels */
+.panel.narrow::before{content:"";position:absolute;top:-1px;left:34px;width:64px;height:4px;border-radius:0 0 4px 4px;background:var(--amber)}
+
+h1,h2,h3{font-family:var(--display);margin:0}
+h1{font-size:clamp(3rem,8.4vw,6.2rem);line-height:.86;letter-spacing:-.045em;font-weight:800;margin:18px 0 18px}
+h1 em{font-style:normal;color:var(--amber);position:relative;white-space:nowrap}
+h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.12em;background:var(--red);transform:rotate(-2deg);opacity:.85}
+h2{font-size:clamp(1.7rem,4.4vw,2.4rem);line-height:1.02;letter-spacing:-.03em;font-weight:800;margin:6px 0 10px}
+.subtitle{color:var(--muted);margin:0;max-width:52ch;line-height:1.6;font-size:1.02rem}
+.panel.narrow .subtitle{margin-bottom:6px}
+
+.eyebrow,.pill,.label,.role-label,.small-note.mono,.version{font-family:var(--mono)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:1.8px;color:var(--amber)}
+.eyebrow .dot{width:22px;height:1px;background:var(--amber)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding:48px 44px;overflow:hidden}
+.hero-copy{position:relative;z-index:1}
+.actions{display:grid;gap:10px;margin-top:28px}
+.hero .actions{grid-template-columns:1fr 1fr;max-width:480px}
+.hero .actions .btn.primary{grid-column:1/-1}
+.hero-meta{display:flex;flex-wrap:wrap;gap:22px;margin-top:30px;padding-top:22px;border-top:1px dashed var(--line2)}
+.hero-meta div{display:flex;flex-direction:column;gap:3px}
+.hero-meta b{font-size:1.5rem;font-weight:800;letter-spacing:-.02em}
+.hero-meta span{font-family:var(--mono);font-size:.66rem;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase}
+
+/* case file illustration */
+.case{position:relative;transform:rotate(2.2deg);margin-right:-6px}
+.case-sheet{position:relative;background:var(--paper);color:#26201b;border-radius:6px 6px 6px 22px;padding:22px 20px 20px;box-shadow:0 30px 60px -18px rgba(0,0,0,.7)}
+.case-sheet::before{content:"";position:absolute;top:-14px;left:22px;width:110px;height:22px;background:#d8ccb6;border-radius:8px 8px 0 0}
+.case-head{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:.66rem;letter-spacing:1.3px;border-bottom:1.5px solid #26201b;padding-bottom:9px;margin-bottom:12px}
+.case-head b{font-family:var(--display);font-size:1.05rem;letter-spacing:-.01em}
+.suspect{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed rgba(38,32,27,.25);font-weight:700}
+.suspect i{width:30px;height:30px;border-radius:8px;background:#26201b;color:var(--paper);display:grid;place-items:center;font-style:normal;font-size:.78rem}
+.suspect small{font-family:var(--mono);font-size:.64rem;letter-spacing:.8px;color:#6b5f52}
+.suspect.sus small{color:#b3262e}
+.redact{display:inline-block;height:.9em;width:5.5em;background:#26201b;vertical-align:-1px;border-radius:2px}
+.case-word{margin-top:12px;font-family:var(--mono);font-size:.68rem;letter-spacing:1.2px;display:flex;gap:10px;align-items:center}
+.stamp{position:absolute;right:-12px;bottom:34px;transform:rotate(-14deg);font-family:var(--mono);font-weight:600;font-size:.95rem;letter-spacing:3px;color:var(--red);border:2.5px solid var(--red);padding:6px 12px;border-radius:6px;background:rgba(239,230,214,.06);backdrop-filter:blur(1px);animation:stamp .6s .35s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes stamp{from{opacity:0;transform:rotate(-14deg) scale(1.8)}to{opacity:1;transform:rotate(-14deg) scale(1)}}
+.lens{position:absolute;left:-46px;top:-34px;width:120px;height:120px;color:var(--amber);opacity:.9;filter:drop-shadow(0 12px 18px rgba(0,0,0,.5));animation:hover 5s ease-in-out infinite}
+@keyframes hover{50%{transform:translate(6px,8px) rotate(4deg)}}
+
+/* how-it-works strip */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:18px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--ink2)}
+.step{padding:20px 20px 22px;border-right:1px solid var(--line)}
+.step:last-child{border-right:0}
+.step .n{font-family:var(--mono);font-size:.7rem;color:var(--amber);letter-spacing:1.2px}
+.step b{display:block;margin:8px 0 4px;font-size:1.02rem;letter-spacing:-.01em}
+.step span{font-size:.86rem;color:var(--muted);line-height:1.5}
+
+/* buttons */
+.btn{
+  width:100%;min-height:54px;padding:14px 20px;border-radius:14px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:.98rem;letter-spacing:-.005em;
+  color:var(--paper);transition:transform .16s,background .16s,border-color .16s,box-shadow .16s;position:relative
+}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{cursor:not-allowed;transform:none}
+.btn.primary{background:var(--amber);color:#1a1208;box-shadow:0 2px 0 var(--amber-d),0 14px 30px -12px rgba(232,168,56,.55)}
+.btn.primary:hover{background:#f0b44a}
+.btn.secondary{background:rgba(239,230,214,.04);border:1px solid var(--line2)}
+.btn.secondary:hover{border-color:rgba(232,168,56,.5);background:var(--amber-soft)}
+.btn.green{background:var(--green);color:#121a0d;box-shadow:0 2px 0 #5f8a48,0 14px 30px -12px rgba(134,184,106,.5)}
+.btn.red{background:var(--red);color:#fff;box-shadow:0 2px 0 #a52a31,0 14px 30px -12px rgba(226,72,79,.55)}
+.btn.small{min-height:44px;padding:10px 14px;border-radius:12px;font-size:.88rem}
+.btn .k{font-family:var(--mono);font-size:.8rem;opacity:.7}
+.panel.narrow>.btn,.panel>.btn,#host-controls{margin-top:14px}
+.panel.narrow>.btn + .btn{margin-top:10px}
+
+/* forms */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{margin:18px 0;text-align:left}
+.label{display:block;color:var(--muted);font-size:.68rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 8px}
+.input,.select{
+  width:100%;height:52px;border-radius:13px;border:1px solid var(--line2);background:#0e0c10;color:var(--paper);padding:0 16px;
+  outline:none;transition:border-color .2s,box-shadow .2s;font-size:1rem
+}
+.input::placeholder{color:var(--faint)}
+.select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:40px;
+  background:#0e0c10 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e8a838' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center}
+.select option{background:var(--ink2)}
+.input:focus,.select:focus{border-color:var(--amber);box-shadow:0 0 0 4px var(--amber-soft)}
+.code-input{text-align:center;height:84px;font-family:var(--mono);font-size:2.4rem;font-weight:600;letter-spacing:.5em;padding-left:.5em;text-transform:uppercase}
+.name-list{display:grid;gap:8px;max-height:320px;overflow:auto;padding:2px;counter-reset:pl}
+.name-row{display:flex;gap:8px;align-items:center;counter-increment:pl}
+.name-row::before{content:counter(pl,decimal-leading-zero);font-family:var(--mono);font-size:.72rem;color:var(--faint);width:24px;flex:none}
+.name-row .input{margin:0}
+.remove{width:52px;flex:0 0 52px;min-height:52px;font-size:1.2rem}
+.remove:hover{border-color:rgba(226,72,79,.5)!important;background:var(--red-soft)!important;color:#ff9aa0}
+
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:22px}
+.back{color:var(--muted);cursor:pointer;font-weight:600;font-size:.92rem;padding:6px 0;transition:color .15s}
+.back:hover{color:var(--paper)}
+
+/* hud / pills */
+.hud{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:.66rem;font-weight:600;letter-spacing:1.5px;padding:7px 11px;border-radius:999px;background:var(--amber-soft);border:1px solid rgba(232,168,56,.3);color:var(--amber);text-transform:uppercase}
+.pill.danger{color:#ff9aa0;border-color:rgba(226,72,79,.35);background:var(--red-soft)}
+.small-note{color:var(--muted);font-size:.8rem;line-height:1.55}
+.panel.narrow>.small-note{margin:16px 0 0;text-align:center}
+.hud .small-note{font-family:var(--mono);font-size:.7rem;letter-spacing:1.2px}
+.danger-note{color:#ff9aa0}
+.progress{height:4px;background:rgba(239,230,214,.07);border-radius:99px;overflow:hidden;margin:0 0 26px}
+.progress>i{display:block;height:100%;background:var(--amber);border-radius:99px;transition:width .4s cubic-bezier(.2,.8,.2,1)}
+
+/* role card */
+.role-card{position:relative;margin:22px 0 6px;padding:34px 20px 26px;border-radius:20px;text-align:center;overflow:hidden;
+  background:repeating-linear-gradient(135deg,rgba(239,230,214,.018) 0 10px,transparent 10px 20px),#0e0c10;border:1px dashed var(--line2)}
+.role-card::after{content:"CONFIDENCIAL";position:absolute;top:12px;right:-30px;transform:rotate(35deg);font-family:var(--mono);font-size:.55rem;letter-spacing:2px;background:var(--amber);color:#1a1208;padding:3px 34px}
+.role-card.fake{border:1px solid rgba(226,72,79,.5);background:radial-gradient(circle at 50% 0,rgba(226,72,79,.18),transparent 60%),#140d10}
+.role-card.fake::after{content:"IMPOSTOR";background:var(--red);color:#fff}
+.role-label{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;font-weight:600}
+.role-word{font-size:clamp(2.2rem,9vw,3.8rem);font-weight:800;letter-spacing:-.035em;line-height:1;margin:14px 0 12px;word-break:break-word}
+.hint{display:inline-block;padding:10px 14px;border-radius:10px;background:var(--red-soft);border:1px solid rgba(226,72,79,.35);color:#ffb0b4;font-weight:600}
+.secret-note{color:var(--muted);font-size:.84rem;line-height:1.55;margin:14px auto 0;max-width:40ch}
+
+/* rounds */
+.turn-list{display:grid;gap:6px;margin:20px 0}
+.turn-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(239,230,214,.025);font-weight:600}
+.turn-item .small-note{font-family:var(--mono);font-size:.62rem;letter-spacing:1.4px;color:var(--faint)}
+.turn-item.current{border-color:rgba(232,168,56,.5);background:var(--amber-soft)}
+.turn-item.done{opacity:.5}
+.turn-num{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(239,230,214,.07);font-family:var(--mono);font-size:.72rem;font-weight:600;color:var(--amber)}
+
+/* lobby */
+.lobby-top{display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px;padding:22px 24px;border-radius:var(--r);background:#0e0c10;border:1px dashed var(--line2)}
+.lobby-code{font-family:var(--mono);font-size:clamp(3rem,11vw,5.2rem);font-weight:600;letter-spacing:.18em;line-height:1;margin:8px 0 0;color:var(--amber)}
+.copy-line{display:flex;gap:8px}.copy-line .btn{width:auto;min-width:150px}
+.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:20px 0}
+.player{display:flex;align-items:center;gap:10px;padding:12px;border-radius:13px;border:1px solid var(--line);background:rgba(239,230,214,.03);font-weight:600;min-width:0;animation:enter .35s both}
+.avatar{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--paper);color:var(--ink);font-weight:800;flex:none}
+.player-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crown{margin-left:auto;color:var(--amber)}
+
+/* voting */
+.vote-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:24px 0}
+.vote{position:relative;padding:18px 18px 16px;border-radius:16px;border:1px solid var(--line2);background:rgba(239,230,214,.03);cursor:pointer;text-align:left;color:var(--paper);transition:transform .16s,border-color .16s,background .16s}
+.vote:hover{border-color:rgba(226,72,79,.5);transform:translateY(-2px)}
+.vote strong{display:block;font-size:1.12rem;letter-spacing:-.01em;margin-bottom:4px}
+.vote small{font-family:var(--mono);font-size:.64rem;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+.vote::after{content:"";position:absolute;top:16px;right:16px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line2);transition:.16s}
+.vote.selected{border-color:var(--red);background:var(--red-soft)}
+.vote.selected::after{border-color:var(--red);background:var(--red);box-shadow:inset 0 0 0 3px #1a1216}
+.vote.selected small{color:#ff9aa0}
+
+/* results */
+.result{padding:30px 22px;border-radius:20px;background:#0e0c10;border:1px solid var(--line);text-align:center;margin:20px 0}
+.result.good{border-color:rgba(134,184,106,.4);background:radial-gradient(circle at 50% 0,rgba(134,184,106,.14),transparent 65%),#0e0c10}
+.result.bad{border-color:rgba(226,72,79,.4);background:radial-gradient(circle at 50% 0,rgba(226,72,79,.14),transparent 65%),#0e0c10}
+.result-icon{width:64px;height:64px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:1.8rem;font-weight:800;border:2px solid var(--line2)}
+.result.good .result-icon{color:var(--green);border-color:var(--green)}
+.result.bad .result-icon{color:var(--red);border-color:var(--red)}
+.result-title{font-size:clamp(1.6rem,5vw,2.1rem);font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:16px 0 8px}
+.result-sub{color:var(--muted);line-height:1.55}
+.final-word{font-size:clamp(2rem,7vw,2.8rem);font-weight:800;letter-spacing:-.03em;text-align:center}
+.fake-list{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.fake-chip{padding:8px 13px;border-radius:999px;background:var(--red-soft);border:1px solid rgba(226,72,79,.35);color:#ffb0b4;font-weight:700;font-size:.86rem}
+.reveal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 20px}
+.reveal-grid .field{margin:0;padding:18px;border-radius:16px;border:1px solid var(--line);background:rgba(239,230,214,.025)}
+.reveal-grid .label{text-align:center}
+
+/* chat */
+.chat-toggle{position:fixed;right:18px;bottom:max(18px,env(safe-area-inset-bottom));width:56px;height:56px;border-radius:16px;background:var(--amber);color:#1a1208;display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 30px -8px rgba(0,0,0,.6);z-index:30;transition:transform .16s}
+.chat-toggle:hover{transform:translateY(-2px)}
+.chat-badge{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font:700 .72rem/22px var(--mono);text-align:center;box-shadow:0 0 0 3px var(--ink);animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.top-actions{display:flex;align-items:center;gap:8px}
+.top-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 12px;border-radius:10px;font:600 .74rem var(--mono);letter-spacing:.8px;text-decoration:none;color:inherit;border:1px solid var(--line2);background:rgba(239,230,214,.04);cursor:pointer;white-space:nowrap}
+.top-btn.donate{background:var(--amber);color:#1a1208;border-color:transparent}
+.top-btn.quit{color:#ff9aa0;border-color:rgba(226,72,79,.4);background:var(--red-soft)}
+.top-btn:hover{filter:brightness(1.1)}
+.msg.sys{color:var(--faint);font-style:italic;font-size:.84rem}
+.seen-status{text-align:center;margin-top:12px}
+@media (max-width:560px){.top-actions .version{display:none}.top-btn{padding:7px 10px}}
+.chat-toggle svg{width:24px;height:24px}
+.chat{position:fixed;right:18px;bottom:86px;width:min(380px,calc(100vw - 36px));height:min(520px,70vh);background:var(--ink2);border:1px solid var(--line2);border-radius:20px;box-shadow:var(--shadow);display:none;flex-direction:column;z-index:29;overflow:hidden}
+.chat.open{display:flex;animation:enter .25s both}
+.chat-head{padding:14px 16px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.72rem;letter-spacing:1.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.chat-head .back{font-size:1.3rem;line-height:1}
+.chat-messages{flex:1;overflow:auto;padding:14px}
+.chat-messages:empty::before{content:"Nenhuma mensagem ainda. Comece o interrogatório.";display:block;color:var(--faint);font-size:.84rem;text-align:center;margin-top:40px}
+.msg{padding:9px 12px;border-radius:12px 12px 12px 4px;background:rgba(239,230,214,.05);margin-bottom:8px;font-size:.88rem;line-height:1.45}
+.msg b{color:var(--amber)}
+.chat-send{display:flex;gap:7px;padding:10px;border-top:1px solid var(--line)}
+.chat-send .input{height:44px}.chat-send .btn{width:auto;min-width:52px;min-height:44px}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(10,8,11,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;place-items:center;padding:16px;z-index:100}
+.modal.open{display:grid}
+.modal-card{width:min(540px,100%);max-height:88vh;overflow:auto;background:var(--ink2);border:1px solid var(--line2);border-radius:22px;padding:28px;box-shadow:var(--shadow);animation:enter .3s both}
+.rules{display:grid;gap:4px;margin:8px 0 22px}
+.rule{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px dashed var(--line)}
+.rule:last-child{border-bottom:0}
+.rule b{font-size:1.02rem}
+.rule .small-note{font-size:.9rem}
+.rule-num{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--amber-soft);color:var(--amber);font-family:var(--mono);font-weight:600;flex:none}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--paper);color:var(--ink);font-weight:600;padding:12px 18px;border-radius:12px;font-size:.88rem;box-shadow:var(--shadow);z-index:120;transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.empty{padding:22px;color:var(--muted);text-align:center;border:1px dashed var(--line2);border-radius:16px}
+.hidden{display:none!important}
+
+/* staggered hero entrance */
+#screen-home.active .hero-copy>*{animation:enter .55s both}
+#screen-home.active .hero-copy>*:nth-child(2){animation-delay:.06s}
+#screen-home.active .hero-copy>*:nth-child(3){animation-delay:.12s}
+#screen-home.active .hero-copy>*:nth-child(4){animation-delay:.18s}
+#screen-home.active .hero-copy>*:nth-child(5){animation-delay:.24s}
+#screen-home.active .steps{animation:enter .6s .3s both}
+
+@media(max-width:860px){
+  .hero{grid-template-columns:1fr;padding:34px 24px 40px;gap:44px}
+  .case{max-width:380px;margin:0 auto;width:calc(100% - 30px)}
+  .steps{grid-template-columns:1fr 1fr}
+  .step:nth-child(2){border-right:0}
+  .step:nth-child(-n+2){border-bottom:1px solid var(--line)}
+}
+@media(max-width:560px){
+  .app{padding-left:12px;padding-right:12px}
+  .panel{padding:24px 18px;border-radius:22px}
+  .panel.narrow::before{left:18px}
+  .hero{padding:28px 20px 36px}
+  .hero .actions{grid-template-columns:1fr}
+  .grid2,.reveal-grid{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .step{border-right:0;border-bottom:1px solid var(--line)}
+  .step:last-child{border-bottom:0}
+  .lobby-top{grid-template-columns:1fr;text-align:center}
+  .copy-line{justify-content:center}
+  .lens{width:84px;height:84px;left:-24px;top:-30px}
+  .version span{display:none}
+}
+/* ===== Encontre o Impostor: parede de investigação + papel ===== */
+:root{
+  --ink:#16110e;--paper:#f3ead8;--muted:#cbbfa9;--faint:#a3967f;
+  --red:#b3262e;--red-d:#7f161c;--red-soft:rgba(179,38,46,.10);
+  --amber:#8a5a12;--amber-d:#6b440b;--amber-soft:rgba(138,90,18,.12);
+  --theme:#b3262e;--deco:"🔍";
+  --display:"Archivo",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Archivo",ui-sans-serif,system-ui,sans-serif;
+  --code:"JetBrains Mono",ui-monospace,monospace;
+}
+/* parede de tijolos */
+body{
+  background-color:#2b1712;
+  background-image:
+    radial-gradient(900px 520px at 50% -8%,rgba(255,196,120,.2),transparent 70%),
+    radial-gradient(ellipse at 50% 40%,transparent 35%,rgba(8,4,3,.82) 100%),
+    linear-gradient(rgba(14,8,6,.38),rgba(14,8,6,.38)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80'%3E%3Crect width='160' height='80' fill='%23231410'/%3E%3Cg%3E%3Crect x='2' y='2' width='76' height='36' rx='2' fill='%23663122'/%3E%3Crect x='82' y='2' width='76' height='36' rx='2' fill='%23592a1e'/%3E%3Crect x='-38' y='42' width='76' height='36' rx='2' fill='%23532619'/%3E%3Crect x='42' y='42' width='76' height='36' rx='2' fill='%236e3726'/%3E%3Crect x='122' y='42' width='76' height='36' rx='2' fill='%23532619'/%3E%3C/g%3E%3Cg fill='%23000' opacity='.18'%3E%3Crect x='2' y='30' width='76' height='8'/%3E%3Crect x='82' y='30' width='76' height='8'/%3E%3Crect x='-38' y='70' width='76' height='8'/%3E%3Crect x='42' y='70' width='76' height='8'/%3E%3Crect x='122' y='70' width='76' height='8'/%3E%3C/g%3E%3Cg fill='%23fff' opacity='.05'%3E%3Crect x='2' y='2' width='76' height='4'/%3E%3Crect x='82' y='2' width='76' height='4'/%3E%3Crect x='-38' y='42' width='76' height='4'/%3E%3Crect x='42' y='42' width='76' height='4'/%3E%3Crect x='122' y='42' width='76' height='4'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:auto,auto,auto,160px 80px;
+  background-attachment:fixed,fixed,fixed,scroll;
+}
+body::before{opacity:.12}
+::selection{background:var(--red);color:#fff}
+:focus-visible{outline:3px solid var(--theme);outline-offset:3px}
+
+/* topo sobre a parede */
+.topbar{border-bottom:1px solid rgba(243,234,216,.14);text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.brand-mini{color:#f3ead8;font-size:1.08rem;font-weight:800}
+.brand-mini svg{width:40px;height:40px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.brand-red{color:#ff5a5f}
+.top-btn{border-radius:8px;font:700 .8rem var(--display);letter-spacing:.02em;text-shadow:none;border-color:rgba(243,234,216,.3);background:rgba(20,12,9,.6);color:#f3ead8}
+.top-btn.donate{background:#f3ead8;color:#1f1a14;border-color:transparent}
+.top-btn.quit{background:#b3262e;color:#fff;border-color:transparent}
+
+/* papel */
+.panel,.steps,.modal-card{
+  --paper:#1f1a14;--muted:#54483a;--faint:#6b5d4b;--ink:#fffaf0;--ink2:#fffaf0;
+  --line:rgba(31,26,20,.14);--line2:rgba(31,26,20,.3);
+  --green:#23703a;--green-soft:rgba(35,112,58,.12);
+  color:var(--paper);
+  background-color:#f3ead7;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 30% 0%,#fbf6ea 0%,#f1e6d0 60%,#e7d8bb 100%);
+  border:0;border-radius:3px;
+  box-shadow:inset 0 0 0 1px rgba(120,88,48,.2),inset 0 0 70px rgba(160,118,62,.16),0 2px 3px rgba(0,0,0,.45),0 30px 55px -18px rgba(0,0,0,.9);
+}
+.hero{overflow:visible}
+.panel+.steps,.steps{margin-top:26px}
+/* alfinete na cor do tema */
+.panel::before,.panel.narrow::before{content:"";position:absolute;top:-10px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;opacity:1;z-index:3;
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.75) 0 3px,transparent 5px),var(--theme);
+  box-shadow:0 5px 6px -1px rgba(0,0,0,.5),inset 0 -4px 5px rgba(0,0,0,.35)}
+/* selo do tema no canto */
+.panel::after{content:var(--deco);position:absolute;top:-14px;right:-10px;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:1.45rem;line-height:1;opacity:1;
+  background:var(--theme);border:3px solid #fbf6ea;box-shadow:0 6px 12px -4px rgba(0,0,0,.6);transform:rotate(8deg);z-index:3}
+.hero::after,body:not([data-theme]) .panel::after,body[data-theme=""] .panel::after{display:none}
+body::after{display:none}
+
+/* tipografia legível */
+body{font-family:var(--display);font-size:16px;line-height:1.5}
+h1{font-weight:900;letter-spacing:-.035em;line-height:.92;color:#1f1a14}
+h1 em{color:var(--red)}h1 em::after{display:none}
+h2{font-weight:800;letter-spacing:-.02em;color:#1f1a14}
+.subtitle{color:var(--muted);font-size:1.05rem}
+.label{font-size:.8rem;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.small-note{font-size:.9rem;color:var(--muted)}
+.hud .small-note,.turn-item .small-note{font-size:.8rem;font-weight:700;letter-spacing:.05em}
+.pill{font-size:.78rem;font-weight:800;letter-spacing:.06em;padding:6px 12px;border:2px solid var(--theme)!important;color:var(--theme)!important;background:rgba(255,255,255,.35)!important;border-radius:4px;transform:rotate(-1.5deg)}
+.pill.danger{border-color:var(--red)!important;color:var(--red)!important}
+.role-label{font-size:.8rem;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+.step .n,.turn-num,.rule-num{color:var(--theme);font-weight:800}
+.step .n{font-size:.85rem;letter-spacing:.04em}
+.step b{font-size:1.08rem}.step span{font-size:.92rem;color:var(--muted)}
+.code-input,.lobby-code{font-family:var(--code)}
+.lobby-code{color:var(--theme)}
+.back{color:var(--muted);font-weight:700}.back:hover{color:var(--paper)}
+
+/* hero */
+.hero-logo svg{width:84px;height:84px;margin:0 0 4px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+.hero .actions{grid-template-columns:1fr 1fr;max-width:460px;gap:10px}
+.hero .actions .btn.primary,.hero .actions .btn.dark{grid-column:1/-1}
+.hero-meta{border-top:2px dashed var(--line2)}
+.hero-meta b{color:#1f1a14}.hero-meta span{font-size:.78rem;font-weight:700;letter-spacing:.05em;color:var(--muted)}
+.case{transform:rotate(2deg)}
+.case-sheet{background:#fffdf7;transform:none;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.2),0 22px 40px -16px rgba(0,0,0,.55)}
+.case-sheet::before{content:"";position:absolute;top:-12px;left:50%;width:96px;height:26px;margin-left:-48px;background:rgba(222,206,170,.85);border-radius:2px;transform:rotate(-3deg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.case-head{font-family:var(--display);font-size:.78rem;font-weight:700;letter-spacing:.05em;color:#54483a;border-bottom:2px solid #1f1a14}
+.case-head b{color:#1f1a14}
+.suspect{font-size:1rem;color:#1f1a14}
+.suspect i{background:#1f1a14;color:#fffaf0;font-weight:800}
+.suspect small{font-family:var(--display);font-size:.74rem;font-weight:800;letter-spacing:.05em;color:#23703a}
+.suspect.sus span{color:#b3262e;font-weight:800}
+.suspect.sus i{background:#b3262e}
+.suspect.sus small{color:#b3262e}
+.case-word{font-family:var(--display);font-size:.8rem;font-weight:700;letter-spacing:.05em;color:#54483a}
+.stamp{font-family:var(--display);font-weight:900;letter-spacing:.12em;color:#b3262e;border-color:#b3262e;background:rgba(255,250,240,.7)}
+.lens{width:110px;height:110px;left:-50px;top:-46px;opacity:1;animation:none;filter:drop-shadow(0 14px 16px rgba(0,0,0,.45))}
+
+/* botões */
+.btn{border-radius:10px;font-weight:800;font-size:1rem;min-height:54px;box-shadow:none!important;letter-spacing:0}
+.btn:hover{transform:translateY(-1px);filter:none}
+.btn .ic{font-size:1.05rem}
+.btn .k{font-family:var(--display);opacity:.85;margin-left:auto}
+.btn.primary{background:var(--red);color:#fff;box-shadow:0 3px 0 var(--red-d)!important}
+.btn.primary:hover{background:#c42d36}
+.btn.dark{background:#1f1a14;color:#fbf6ea;box-shadow:0 3px 0 #000!important}
+.btn.dark:hover{background:#2c251d}
+.btn.green{background:var(--green);color:#fff;box-shadow:0 3px 0 #164d27!important}
+.btn.red{background:var(--red);color:#fff;box-shadow:0 3px 0 var(--red-d)!important}
+.btn.secondary{background:rgba(255,255,255,.4);border:2px solid #1f1a14;color:#1f1a14}
+.btn.secondary:hover{background:#1f1a14;color:#fbf6ea;border-color:#1f1a14}
+.btn.small{min-height:46px;font-size:.92rem}
+.actions{gap:10px}
+.panel.narrow>.btn,.panel>.btn,#host-controls{margin-top:18px}
+#screen-end .actions{grid-template-columns:1.4fr 1fr}
+
+/* campos e caixas no papel */
+.input,.select{background-color:#fffdf8!important;border:2px solid rgba(31,26,20,.28);color:#1f1a14;font-size:1.02rem;font-weight:600}
+.input::placeholder{color:#8a7c68;font-weight:500}
+.input:focus,.select:focus{border-color:var(--theme);box-shadow:0 0 0 4px color-mix(in srgb,var(--theme) 18%,transparent)}
+.select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231f1a14' stroke-width='2'/%3E%3C/svg%3E")!important}
+.select option{background:#fffdf8;color:#1f1a14}
+.name-row::before{font-family:var(--display);font-size:.85rem;font-weight:800;color:var(--muted)}
+.remove{border:2px solid rgba(31,26,20,.28)!important}
+.remove:hover{color:var(--red)!important;border-color:var(--red)!important}
+.result,.lobby-top{background:#fffdf8!important;border:2px dashed var(--line2)}
+.result-sub{color:var(--muted);font-size:1rem}
+.result.good{border:2px solid var(--green)}.result.bad{border:2px solid var(--red)}
+.turn-item,.player,.vote,.reveal-grid .field{background:rgba(255,253,248,.7);border:1.5px solid var(--line2)}
+.turn-item.current{border-color:var(--theme);background:#fffdf8;background:color-mix(in srgb,var(--theme) 10%,#fffdf8)}
+.turn-num{background:rgba(31,26,20,.08)}
+.vote{color:#1f1a14}
+.vote small{font-family:var(--display);font-size:.76rem;font-weight:700;color:var(--muted)}
+.vote.selected{border-color:var(--red);background:#fbe4e3}
+.vote.selected small{color:var(--red)}
+.vote.selected::after{box-shadow:inset 0 0 0 3px #fbe4e3}
+.avatar{background:#1f1a14;color:#fffaf0}
+.crown{color:var(--theme)}
+.danger-note{color:var(--red);font-weight:700}
+.progress{background:rgba(31,26,20,.12);height:6px}
+.progress>i{background:var(--theme)}
+.modal{background:rgba(10,6,5,.75)}
+
+/* cartão secreto */
+.role-card{background:#fffdf8!important;border:2px dashed var(--line2);color:#1f1a14}
+.role-card::after{font-family:var(--display);font-weight:800;font-size:.62rem;letter-spacing:.12em;background:#1f1a14;color:#fffaf0}
+.role-card.fake{background:#fdeceb!important;border:2px solid var(--red)}
+.role-card.fake::after{background:var(--red);color:#fff}
+.role-card.fake .role-word{color:var(--red)}
+.hint{background:#fff;border:2px solid var(--red);color:#8f1c23;font-weight:800;font-size:1rem}
+.secret-note{color:var(--muted);font-size:.92rem}
+.fake-chip{background:#fdeceb;border:1.5px solid var(--red);color:#8f1c23}
+
+/* chat */
+.chat{background:#f3ead7;color:#1f1a14;border:0;border-radius:6px}
+.chat-head{font-family:var(--display);font-size:.85rem;font-weight:800;letter-spacing:.06em;border-bottom:1px solid rgba(31,26,20,.15)}
+.chat-head .back{color:#54483a}
+.chat-messages:empty::before{color:#6b5d4b}
+.msg{background:#fffdf8;border:1px solid rgba(31,26,20,.12);color:#1f1a14}
+.msg b{color:var(--red)}.msg.sys{color:#6b5d4b}
+.chat-send{border-top:1px solid rgba(31,26,20,.15)}
+.chat-toggle{background:var(--red);color:#fff}
+.toast{background:#1f1a14;color:#fbf6ea}
+
+/* dossiê final */
+.dossier{position:relative;background:#fffdf7;border:1px solid var(--line2);border-radius:2px;padding:20px 18px 30px;margin:20px 0;color:#1f1a14;box-shadow:0 12px 24px -14px rgba(0,0,0,.4)}
+.dossier .suspect small{color:#23703a}
+.dossier .suspect.sus small{color:var(--red)}
+.dossier .case-word b{font-family:var(--display);font-size:1.15rem;color:#1f1a14}
+.dossier .stamp{right:10px;bottom:-12px;background:#fffdf7;animation:none}
+.dossier .stamp.ok{color:#23703a;border-color:#23703a}
+
+/* temas: cor escura (contraste no papel) + ícone */
+[data-theme=animais]{--theme:#3d6a2c;--deco:"🐾"}[data-theme=comidas]{--theme:#a4460f;--deco:"🍕"}
+[data-theme=profissoes]{--theme:#2c529c;--deco:"💼"}[data-theme=objetos]{--theme:#6440a0;--deco:"🔑"}
+[data-theme=lugares]{--theme:#13675c;--deco:"📍"}[data-theme=paises]{--theme:#1c6296;--deco:"🌍"}
+[data-theme=esportes]{--theme:#226f37;--deco:"⚽"}[data-theme=marcas]{--theme:#765709;--deco:"🏷️"}
+[data-theme=filmes]{--theme:#9e2430;--deco:"🎬"}[data-theme=musica]{--theme:#7f3195;--deco:"🎵"}
+[data-theme=natureza]{--theme:#2d6a33;--deco:"🌿"}[data-theme=cotidiano]{--theme:#865216;--deco:"☕"}
+[data-theme=natal]{--theme:#1b6b3a;--deco:"🎄"}
+/* Natal: luzes na parede, alfinete vermelho e borda listrada */
+body[data-theme=natal]::after{display:block;content:"";position:fixed;left:0;right:0;top:0;height:30px;font-size:0;pointer-events:none;z-index:4;opacity:1;
+  background:
+    radial-gradient(circle at 20px 18px,#ff4d4d 0 5px,transparent 6px),
+    radial-gradient(circle at 60px 20px,#ffd23f 0 5px,transparent 6px),
+    radial-gradient(circle at 100px 18px,#3ddc84 0 5px,transparent 6px),
+    radial-gradient(circle at 140px 20px,#4da3ff 0 5px,transparent 6px),
+    linear-gradient(#1a120e,#1a120e) 0 11px/100% 2px no-repeat;
+  background-size:160px 30px,160px 30px,160px 30px,160px 30px,100% 2px;
+  filter:drop-shadow(0 0 6px rgba(255,220,150,.8))}
+body[data-theme=natal] .panel::before{background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.8) 0 3px,transparent 5px),radial-gradient(circle,#c8232c 0 60%,#7d1016 100%)}
+body[data-theme=natal] .panel{border-top:8px solid transparent;border-image:repeating-linear-gradient(90deg,#c8232c 0 14px,#fbf6ea 14px 28px,#1b6b3a 28px 42px,#fbf6ea 42px 56px) 8 0 0 0 stretch}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+#snow i{position:absolute;top:-20px;color:#fff;font-style:normal;animation:fall linear infinite;text-shadow:0 0 4px rgba(255,255,255,.6)}
+@keyframes fall{to{transform:translate3d(30px,105vh,0)}}
+
+@media(max-width:560px){
+  .topbar{margin-bottom:22px;padding-bottom:12px}
+  .brand-mini span{font-size:.95rem}.brand-mini svg{width:32px;height:32px}
+  h1{font-size:clamp(2.6rem,13vw,3.4rem);margin:8px 0 14px}
+  .hero{gap:34px}.hero .actions{max-width:none;grid-template-columns:1fr 1fr}
+  .btn{min-height:56px}
+  .case{width:calc(100% - 24px)}
+  .lens{width:80px;height:80px;left:-22px;top:-40px}
+  .panel::after{width:42px;height:42px;font-size:1.2rem;top:-12px;right:-6px}
+  #screen-end .actions{grid-template-columns:1fr}
+}
+
+/* ===== ajustes: faixa confidencial, alinhamento dos botões, celular ===== */
+.role-card::after{top:34px;right:-56px;width:210px;padding:5px 0;text-align:center;transform:rotate(45deg);font-size:.66rem;letter-spacing:.14em;line-height:1.2;background:#f2c14e;color:#000;font-weight:900;box-shadow:0 2px 4px rgba(0,0,0,.18)}
+.role-card.fake::after{background:#d00012;color:#fff;box-shadow:0 2px 6px rgba(208,0,18,.45)}
+.role-card.fake{border-color:#d00012}
+.role-card.fake .role-word{color:#d00012;text-shadow:0 1px 0 rgba(120,0,10,.25)}
+.btn{line-height:1.2;text-align:center}
+.btn:has(.ic),.btn:has(.k){padding-left:52px;padding-right:52px}
+.btn .ic{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:24px;text-align:center;line-height:1}
+.btn .k{position:absolute;right:18px;top:50%;transform:translateY(-50%);margin:0;line-height:1}
+.hero .actions .btn.secondary:has(.ic){padding-left:44px;padding-right:14px}
+.hero .actions .btn.secondary .ic{left:14px}
+@media(max-width:560px){
+  .app{padding-left:14px;padding-right:14px}
+  .panel{padding:26px 18px}
+  .btn{font-size:1.04rem;min-height:58px}
+  .btn.small{font-size:.98rem;min-height:50px}
+  .hero-logo svg{width:96px;height:96px}
+  .hero-copy>p{font-size:1.04rem;line-height:1.5}
+  .case{width:calc(100% - 16px);max-width:400px}
+  .case-sheet{padding:24px 20px 22px}
+  .case-head{font-size:.86rem}.case-word{font-size:.9rem}
+  .stamp{font-size:1.05rem}
+  .role-card{padding:44px 16px 30px}
+  .role-label{font-size:.8rem}
+  .role-word{font-size:clamp(2.4rem,12vw,3.4rem)}
+  .hint{font-size:1rem}
+  .input,.select{font-size:16px;min-height:52px}
+  .turn-num{width:32px;height:32px;font-size:.82rem}
+  .hero-meta{gap:14px 20px}
+}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-theme="">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="emblem" viewBox="0 0 64 64">
+    <defs><clipPath id="glass-clip"><circle cx="26" cy="26" r="17"/></clipPath>
+      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d27a"/><stop offset="1" stop-color="#9c6f1f"/></linearGradient></defs>
+    <path d="M41 41l15 15" stroke="#1f1a14" stroke-width="11" stroke-linecap="round"/>
+    <path d="M42 42l13 13" stroke="#6b3a1e" stroke-width="7" stroke-linecap="round"/>
+    <path d="M38 38l5 5" stroke="url(#brass)" stroke-width="10"/>
+    <circle cx="26" cy="26" r="17" fill="#fbf3e2"/>
+    <g clip-path="url(#glass-clip)">
+      <path d="M11 46c1-9 7-13 15-13s14 4 15 13z" fill="#b3262e"/>
+      <circle cx="26" cy="25" r="7" fill="#b3262e"/>
+      <path d="M15 19.5h22" stroke="#1f1a14" stroke-width="3" stroke-linecap="round"/>
+      <path d="M19 19.5l1.5-7h11l1.5 7z" fill="#1f1a14"/>
+      <path d="M22.5 25.5h2.5M27 25.5h2.5" stroke="#fbf3e2" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <circle cx="26" cy="26" r="19" fill="none" stroke="#1f1a14" stroke-width="5"/>
+    <circle cx="26" cy="26" r="16.6" fill="none" stroke="url(#brass)" stroke-width="1.6"/>
+    <path d="M14.5 20a13 13 0 0 1 6-6.5" stroke="#fff" stroke-opacity=".8" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="lens" viewBox="0 0 120 120">
+    <defs><linearGradient id="brass2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d27a"/><stop offset="1" stop-color="#9c6f1f"/></linearGradient></defs>
+    <path d="M76 76l32 32" stroke="#1f1a14" stroke-width="20" stroke-linecap="round"/>
+    <path d="M78 78l28 28" stroke="#6b3a1e" stroke-width="13" stroke-linecap="round"/>
+    <path d="M72 72l9 9" stroke="url(#brass2)" stroke-width="18"/>
+    <circle cx="48" cy="48" r="34" fill="rgba(200,225,235,.22)" stroke="#1f1a14" stroke-width="9"/>
+    <circle cx="48" cy="48" r="29.5" fill="none" stroke="url(#brass2)" stroke-width="3"/>
+    <path d="M27 38a24 24 0 0 1 12-13" stroke="#fff" stroke-opacity=".85" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<div class="app">
+<div class="shell">
+  <header class="topbar">
+    <div class="brand-mini" onclick="go('home')" role="link" tabindex="0" onkeydown="if(event.key==='Enter')go('home')"><svg aria-hidden="true"><use href="#emblem"/></svg><span>Encontre o <b class="brand-red">Impostor</b></span></div>
+    <div class="top-actions"><button id="quit-btn" class="top-btn quit hidden" onclick="quitMatch()">✕ Sair</button><a class="top-btn donate" href="https://linkspix.app/guess-the-impostor" target="_blank" rel="noopener">♥ Doar</a></div>
+  </header>
+
+  <main>
+    <section id="screen-home" class="screen active">
+      <div class="panel hero">
+        <div class="hero-copy">
+                    <div class="hero-logo"><svg aria-hidden="true"><use href="#emblem"/></svg></div>
+          <h1>Encontre o<br><em>Impostor</em></h1>
+          <p class="subtitle">Todos conhecem a palavra secreta — menos os impostores, que precisam sobreviver ao interrogatório com apenas uma dica.</p>
+          <div class="actions">
+            <button class="btn primary" onclick="go('setup-local')"><span class="ic">📱</span>Jogar no mesmo celular <span class="k">→</span></button>
+            <button class="btn dark" onclick="go('login')"><span class="ic">🌐</span>Sala online <span class="k">→</span></button>
+            <button class="btn secondary" onclick="openRules()"><span class="ic">🧭</span>Como jogar</button>
+            <a class="btn secondary" href="https://linkspix.app/guess-the-impostor" target="_blank" rel="noopener" style="text-decoration:none"><span class="ic">♥</span>Apoie o jogo</a>
+          </div>
+          <div class="hero-meta">
+            <div><b>3+</b><span>Jogadores</span></div>
+            <div><b>3</b><span>Rodadas de dicas</span></div>
+            <div><b>1–3</b><span>Impostores</span></div>
+          </div>
+        </div>
+
+        <div class="case" aria-hidden="true">
+          <svg class="lens"><use href="#lens"/></svg>
+          <div class="case-sheet">
+            <div class="case-head"><b>Arquivo nº 0427</b><span>SUSPEITOS: 4</span></div>
+            <div class="suspect"><i>1</i><span>Jogador 1</span><small>INOCENTE</small></div>
+            <div class="suspect sus"><i>2</i><span>Jogador 2</span><small>IMPOSTOR</small></div>
+            <div class="suspect"><i>3</i><span>Jogador 3</span><small>INOCENTE</small></div>
+            <div class="suspect"><i>4</i><span>Jogador 4</span><small>INOCENTE</small></div>
+            <div class="case-word">PALAVRA: <span class="redact"></span></div>
+          </div>
+          <div class="stamp">SUSPEITO</div>
+        </div>
+      </div>
+
+      <div class="steps">
+        <div class="step"><span class="n">01</span><b>Receba a palavra</b><span>Os impostores recebem só uma dica de cobertura.</span></div>
+        <div class="step"><span class="n">02</span><b>Dê suas dicas</b><span>Três rodadas para observar, blefar e desconfiar.</span></div>
+        <div class="step"><span class="n">03</span><b>Vote no suspeito</b><span>Uma votação para cada impostor na mesa.</span></div>
+        <div class="step"><span class="n">04</span><b>Caso encerrado</b><span>Achou todos? A mesa vence. Se um escapou, o Impostor vence.</span></div>
+      </div>
+    </section>
+
+    <section id="screen-setup-local" class="screen">
+      <div class="panel narrow">
+        <div class="section-head"><button class="back" onclick="go('home')">← Voltar</button><span class="pill">Modo local</span></div>
+        <h2>Monte a mesa</h2><p class="subtitle">Cadastre os jogadores e defina a dificuldade da partida.</p>
+        <div class="field"><label class="label">Jogadores</label><div id="local-names" class="name-list"></div></div>
+        <button class="btn secondary small" onclick="addLocalPlayer()">＋ Adicionar jogador</button>
+        <div class="grid2" style="margin-top:6px">
+          <div class="field"><label class="label" for="local-theme">Tema</label><select id="local-theme" class="select"></select></div>
+          <div class="field"><label class="label" for="local-fakes">Impostores</label><select id="local-fakes" class="select"><option value="1">1 impostor</option><option value="2">2 impostores</option><option value="3">3 impostores</option></select></div>
+        </div>
+        <button class="btn green" onclick="startLocal()">Começar partida <span class="k">→</span></button>
+        <p class="small-note">Mínimo de 3 jogadores. Cada pessoa verá sua informação em segredo.</p>
+      </div>
+    </section>
+
+    <section id="screen-login" class="screen">
+      <div class="panel narrow">
+        <div class="section-head"><button class="back" onclick="go('home')">← Voltar</button><span class="pill">Online</span></div>
+        <h2 id="login-title">Qual é seu nome?</h2><p id="login-sub" class="subtitle">Seu apelido será mostrado aos outros jogadores da sala.</p>
+        <div class="field"><label class="label" for="user-name">Nickname</label><input id="user-name" class="input" maxlength="16" placeholder="Ex.: Maria" onkeydown="if(event.key==='Enter')enterOnline()"></div>
+        <button class="btn primary" onclick="enterOnline()">Continuar <span class="k">→</span></button>
+      </div>
+    </section>
+
+    <section id="screen-online-menu" class="screen">
+      <div class="panel narrow">
+        <div class="section-head"><button class="back" onclick="go('home')">← Início</button><span class="pill">Online</span></div>
+        <h2>Olá, <span id="display-name" style="color:var(--theme)"></span>.</h2>
+        <p class="subtitle">Crie uma sala ou entre em uma partida existente.</p>
+        <div class="actions">
+          <button class="btn primary" onclick="go('create-online')">＋ Criar sala</button>
+          <button class="btn secondary" onclick="go('join-online')">Entrar com código</button>
+          <button class="btn secondary small" onclick="go('login')">Trocar nickname</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-create-online" class="screen">
+      <div class="panel narrow">
+        <div class="section-head"><button class="back" onclick="go('online-menu')">← Voltar</button><span class="pill">Nova sala</span></div>
+        <h2>Configurar partida</h2><p class="subtitle">Escolha o tema e quantos impostores vão se infiltrar.</p>
+        <div class="grid2">
+          <div class="field"><label class="label" for="room-theme">Tema</label><select id="room-theme" class="select"></select></div>
+          <div class="field"><label class="label" for="room-fakes">Impostores</label><select id="room-fakes" class="select"><option value="1">1 impostor</option><option value="2">2 impostores</option><option value="3">3 impostores</option></select></div>
+        </div>
+        <button class="btn green" onclick="createRoom()">Criar sala <span class="k">→</span></button>
+      </div>
+    </section>
+
+    <section id="screen-join-online" class="screen">
+      <div class="panel narrow">
+        <div class="section-head"><button class="back" onclick="go('online-menu')">← Voltar</button><span class="pill">Entrar</span></div>
+        <h2>Digite o código</h2><p class="subtitle">O código tem 4 dígitos e aparece para quem criou a sala.</p>
+        <div class="field"><input id="join-code" class="input code-input" maxlength="4" inputmode="numeric" placeholder="0000" aria-label="Código da sala" onkeydown="if(event.key==='Enter')joinRoom()"></div>
+        <button class="btn primary" onclick="joinRoom()">Entrar na sala <span class="k">→</span></button>
+      </div>
+    </section>
+
+    <section id="screen-lobby" class="screen">
+      <div class="panel">
+        <div class="section-head"><span class="pill">Lobby • aguardando</span><span id="lobby-count" class="small-note"></span></div>
+        <div class="lobby-top">
+          <div><div class="label">Código da sala</div><div id="room-code" class="lobby-code">----</div></div>
+          <div class="copy-line"><button class="btn secondary small" onclick="copyInvite()">Copiar convite</button></div>
+        </div>
+        <div id="player-grid" class="player-grid"></div>
+        <div id="host-controls" class="hidden"><button class="btn green" onclick="hostStartOnline()">Iniciar jogo <span class="k">→</span></button></div>
+        <button class="btn secondary" style="margin-top:10px" onclick="quitMatch()">Sair da sala</button>
+        <p id="lobby-status" class="small-note" style="text-align:center;margin-top:14px"></p>
+      </div>
+    </section>
+
+    <section id="screen-role" class="screen">
+      <div class="panel narrow">
+        <div class="hud"><span id="phase-pill" class="pill">Preparação</span><span id="round-label" class="small-note">RODADA 1/3</span></div>
+        <div class="progress"><i id="round-progress" style="width:33%"></i></div>
+        <h2 id="turn-title">Sua vez</h2><p id="turn-sub" class="subtitle">Veja sua informação em segredo.</p>
+        <div id="role-card" class="role-card">
+          <div class="role-label">Informação secreta</div>
+          <div id="role-word" class="role-word">••••</div>
+          <div id="role-hint" class="hint hidden"></div>
+          <p id="role-note" class="secret-note">Não mostre esta tela aos outros jogadores.</p>
+        </div>
+        <button id="reveal-btn" class="btn primary" onclick="revealRole()">Revelar minha informação</button>
+        <button id="next-turn-btn" class="btn green hidden" onclick="nextLocalTurn()">Entendi — passar →</button>
+        <p id="seen-status" class="small-note seen-status hidden"></p>
+      </div>
+    </section>
+
+    <section id="screen-rounds" class="screen">
+      <div class="panel narrow">
+        <div class="hud"><span class="pill">Fase de dicas</span><span id="rounds-label" class="small-note">RODADA 1/3</span></div>
+        <div class="progress"><i id="rounds-progress" style="width:33%"></i></div>
+        <h2 id="round-title">RODADA 1</h2>
+        <p id="round-instruction" class="subtitle">Cada jogador deve dar uma dica curta relacionada à palavra. Não entregue o impostor de bandeja.</p>
+        <div id="round-players" class="turn-list"></div>
+        <button id="local-round-next" class="btn primary" onclick="advanceLocalRound()">FINALIZAR RODADA →</button>
+        <p class="small-note">Dica boa é específica o suficiente para parecer natural, mas vaga o bastante para não revelar a palavra.</p>
+      </div>
+    </section>
+
+    <section id="screen-voting" class="screen">
+      <div class="panel">
+        <div class="hud"><span class="pill danger">Votação</span><span id="vote-round-label" class="small-note">VOTAÇÃO 1</span></div>
+        <h2>Quem é o Impostor?</h2>
+        <p id="vote-subtitle" class="subtitle">Escolha um jogador. Cada pessoa pode votar uma vez nesta votação.</p>
+        <div id="vote-grid" class="vote-grid"></div>
+        <button id="vote-confirm" class="btn red hidden" onclick="confirmVote()">Confirmar voto</button>
+        <button id="host-reveal-vote" class="btn primary hidden" onclick="hostRevealVote()">Revelar resultado →</button>
+        <p id="vote-wait" class="small-note" style="text-align:center;margin-top:12px"></p>
+      </div>
+    </section>
+
+    <section id="screen-vote-result" class="screen">
+      <div class="panel narrow">
+        <span class="pill">Resultado da votação</span>
+        <div id="vote-result-box" class="result">
+          <div id="vote-result-icon" class="result-icon">?</div>
+          <div id="vote-result-title" class="result-title">...</div>
+          <div id="vote-result-sub" class="result-sub"></div>
+        </div>
+        <button id="next-vote-btn" class="btn primary" onclick="continueAfterVote()">CONTINUAR →</button>
+      </div>
+    </section>
+
+    <section id="screen-end" class="screen">
+      <div class="panel narrow">
+        <span class="pill">Caso encerrado</span>
+        <div id="final-result" class="result">
+          <div id="final-icon" class="result-icon">★</div>
+          <div id="final-title" class="result-title">...</div>
+          <div id="final-sub" class="result-sub"></div>
+        </div>
+        <div id="dossier" class="dossier"></div>
+        <div class="reveal-grid" hidden>
+          <div class="field"><label class="label">A palavra era</label><div id="final-word" class="final-word"></div></div>
+          <div class="field"><label class="label">Impostores</label><div id="final-fakes" class="fake-list"></div></div>
+        </div>
+        <div class="actions" style="margin-top:0"><button id="play-again" class="btn primary" onclick="restartGame()">Jogar novamente ↻</button><button class="btn secondary" onclick="quitMatch(true)">Sair</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+</div>
+
+<button id="chat-toggle" class="chat-toggle hidden" onclick="toggleChat()" aria-label="Abrir chat da sala"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span id="chat-badge" class="chat-badge hidden"></span></button>
+<div id="chat" class="chat">
+  <div class="chat-head"><span>CHAT DA SALA</span><button class="back" onclick="toggleChat()" aria-label="Fechar chat">×</button></div>
+  <div id="chat-messages" class="chat-messages"></div>
+  <div class="chat-send"><input id="chat-input" class="input" placeholder="Mensagem..." maxlength="180" onkeydown="if(event.key==='Enter')sendMessage()"><button class="btn primary" onclick="sendMessage()" aria-label="Enviar">↑</button></div>
+</div>
+
+<div id="rules-modal" class="modal" onclick="if(event.target===this)closeRules()">
+  <div class="modal-card">
+    <div class="section-head" style="margin-bottom:6px"><h2>Como jogar</h2><button class="back" onclick="closeRules()">Fechar ×</button></div>
+    <div class="rules">
+      <div class="rule"><span class="rule-num">1</span><div><b>Receba sua informação</b><br><span class="small-note">Os jogadores normais recebem a palavra. Os impostores recebem apenas uma dica de cobertura.</span></div></div>
+      <div class="rule"><span class="rule-num">2</span><div><b>Jogue 3 rodadas</b><br><span class="small-note">Em cada rodada, todos dão uma dica curta. O impostor precisa parecer que conhece a palavra.</span></div></div>
+      <div class="rule"><span class="rule-num">3</span><div><b>Hora da votação</b><br><span class="small-note">Depois das 3 rodadas, todos votam. Com 2 impostores são 2 votações; com 3, são 3.</span></div></div>
+      <div class="rule"><span class="rule-num">4</span><div><b>Descubra todos</b><br><span class="small-note">Os jogadores vencem quando identificam todos os impostores. Se qualquer impostor escapar, o Impostor vence.</span></div></div>
+    </div>
+    <button class="btn primary" onclick="closeRules()">Entendi</button>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const firebaseConfig = {
+  apiKey:"AIzaSyD1kim_nzDFyrflyF4uA_71iO3AOJXqFl0",
+  authDomain:"guess-the-impostor-c4fe5.firebaseapp.com",
+  databaseURL:"https://guess-the-impostor-c4fe5-default-rtdb.firebaseio.com",
+  projectId:"guess-the-impostor-c4fe5",
+  storageBucket:"guess-the-impostor-c4fe5.firebasestorage.app",
+  messagingSenderId:"298891967259",
+  appId:"1:298891967259:web:c2cfa4cc5d2fdb4c15f1be"
+};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+
+let themes={};const allItems=[],seenAll=new Set();
+Object.entries(window.WORD_THEMES||{}).forEach(([k,[label,str]])=>{
+  const seen=new Set(),items=[];
+  str.split("|").forEach(e=>{const [w,h]=e.split(":");if(!w||!h||seen.has(w))return;seen.add(w);items.push({word:w.trim(),hint:h.trim()});if(!seenAll.has(w)){seenAll.add(w);allItems.push(items[items.length-1])}});
+  themes[k]={label:`${label} (${items.length})`,items};
+});
+themes={geral:{label:`✦ Geral — tudo misturado (${allItems.length})`,items:allItems},...themes};
+
+let state={
+  mode:null,name:"",room:"",host:false,theme:"geral",fakesCount:1,pair:null,fakes:[],
+  players:[],localIndex:0,round:1,voteRound:1,votes:{},selectedVote:null,identified:[],
+  online:null,lastStatus:null
+};
+
+function $(id){return document.getElementById(id)}
+function go(name){
+  const id="screen-"+name;
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  const el=$(id);if(el)el.classList.add("active");
+  $("quit-btn").classList.toggle("hidden",!["role","rounds","voting","vote-result","end","lobby"].includes(name));
+  if(name!=="role")clearInterval(state.seenTimer);
+  const inGame=["role","rounds","voting","vote-result","end","lobby"].includes(name);
+  setTheme(inGame?state.theme:(name==="setup-local"?$("local-theme").value:name==="create-online"?$("room-theme").value:""));
+  document.body.classList.toggle("in-game",inGame);
+}
+function setTheme(t){
+  t=t||"";document.body.dataset.theme=t;
+  let sn=$("snow");
+  if(t==="natal"&&!sn){sn=document.createElement("div");sn.id="snow";sn.setAttribute("aria-hidden","true");
+    for(let i=0;i<30;i++){const f=document.createElement("i");f.textContent=i%3?"•":"❄";f.style.cssText=`left:${Math.random()*100}%;font-size:${6+Math.random()*14}px;animation-duration:${6+Math.random()*9}s;animation-delay:-${Math.random()*15}s;opacity:${.4+Math.random()*.6}`;sn.appendChild(f)}
+    document.body.appendChild(sn);}
+  else if(t!=="natal"&&sn)sn.remove();
+}
+function quitMatch(skipConfirm){
+  if(!state.room){if(skipConfirm||confirm("Sair da partida atual?"))go("home");return}
+  if(!skipConfirm&&!confirm("Tem certeza que deseja sair da partida?"))return;
+  const d=state.online||{},me=state.name,rest=Object.keys(d.players||{}).filter(p=>p!==me);
+  const done=()=>location.replace(location.pathname);
+  if(!rest.length)return db.ref("rooms/"+state.room).remove().finally(done);
+  const upd={[`players/${me}`]:null,[`votes/${safeKey(me)}`]:null};
+  if(d.host===me)upd.host=rest[0];
+  db.ref("rooms/"+state.room).update(upd).then(()=>{
+    if(d.status&&d.status!=="waiting")return db.ref(`rooms/${state.room}/chat`).push({sys:1,msg:`${me} saiu da partida.`});
+  }).finally(done);
+}
+function toast(msg){
+  $("toast").textContent=msg;$("toast").classList.add("show");
+  clearTimeout(window.__toast);window.__toast=setTimeout(()=>$("toast").classList.remove("show"),2400);
+}
+function openRules(){$("rules-modal").classList.add("open")}
+function closeRules(){$("rules-modal").classList.remove("open")}
+function populateThemes(){
+  ["local-theme","room-theme"].forEach(id=>{
+    const s=$(id);s.innerHTML="";
+    s.onchange=()=>setTheme(s.value);
+    Object.entries(themes).forEach(([key,t])=>{const o=document.createElement("option");o.value=key;o.textContent=t.label;s.appendChild(o)});
+  });
+}
+function addLocalPlayer(name=""){
+  const wrap=$("local-names"),row=document.createElement("div");row.className="name-row";
+  const input=document.createElement("input");input.className="input local-name";input.maxLength=16;input.placeholder="Jogador "+(wrap.children.length+1);input.value=name;
+  const remove=document.createElement("button");remove.className="btn secondary small remove";remove.textContent="×";remove.onclick=()=>{if(wrap.children.length>3){row.remove();refreshLocalPlaceholders()}else toast("A partida precisa de pelo menos 3 jogadores.")};
+  row.append(input,remove);wrap.appendChild(row);
+}
+function refreshLocalPlaceholders(){document.querySelectorAll(".local-name").forEach((x,i)=>{if(!x.value)x.placeholder="Jogador "+(i+1)})}
+function cleanName(v,fallback){return String(v||"").trim().replace(/[<>.#$\[\]\/]/g,"").slice(0,16)||fallback}
+function pickPair(theme){
+  const arr=themes[theme]?.items||themes.geral.items;let recent=[];
+  try{recent=JSON.parse(localStorage.getItem("qf_recent")||"[]")}catch(e){}
+  let pool=arr.filter(x=>!recent.includes(x.word));if(!pool.length)pool=arr;
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  recent.push(pick.word);try{localStorage.setItem("qf_recent",JSON.stringify(recent.slice(-150)))}catch(e){}
+  return pick;
+}
+function uniqueRandom(arr,n){
+  const copy=[...arr],out=[];
+  while(copy.length&&out.length<n){out.push(copy.splice(Math.floor(Math.random()*copy.length),1)[0])}
+  return out;
+}
+function startLocal(){
+  const inputs=[...document.querySelectorAll(".local-name")];
+  const players=inputs.map((x,i)=>cleanName(x.value,"Jogador "+(i+1)));
+  const unique=[...new Set(players)];
+  const count=Math.min(3,Math.max(1,parseInt($("local-fakes").value)||1));
+  if(unique.length<3)return toast("Adicione pelo menos 3 jogadores.");
+  if(count>=unique.length)return toast("A quantidade de impostores precisa ser menor que a de jogadores.");
+  state={...state,mode:"local",players:unique,theme:$("local-theme").value,fakesCount:count,pair:pickPair($("local-theme").value),fakes:[],localIndex:0,round:1,voteRound:1,votes:{},selectedVote:null,identified:[]};
+  state.fakes=uniqueRandom(unique,count);
+  renderLocalRole();
+}
+function renderLocalRole(){
+  go("role");$("phase-pill").textContent="PREPARAÇÃO";
+  $("round-label").textContent=`JOGADOR ${state.localIndex+1}/${state.players.length}`;
+  $("round-progress").style.width=`${((state.localIndex+1)/state.players.length)*100}%`;
+  $("turn-title").textContent=state.players[state.localIndex];
+  $("turn-sub").textContent="Pegue o celular, confira sua informação e não mostre para ninguém.";
+  $("role-card").classList.remove("fake");$("role-word").textContent="••••";$("role-word").style.color="#efe6d6";$("role-hint").classList.add("hidden");
+  $("role-note").textContent="Não mostre esta tela aos outros jogadores.";
+  $("reveal-btn").classList.remove("hidden");$("next-turn-btn").classList.add("hidden");
+}
+function revealRole(){
+  const p=state.players[state.localIndex],fake=state.fakes.includes(p);
+  $("role-card").classList.toggle("fake",fake);
+  $("role-word").textContent=fake?"VOCÊ É O FAKE":state.pair.word;
+  $("role-word").style.color=fake?"#ff8a90":"#efe6d6";
+  $("role-hint").textContent=fake?"Dica de cobertura: "+state.pair.hint:"";
+  $("role-hint").classList.toggle("hidden",!fake);
+  $("role-note").textContent=fake?"Finja que conhece a palavra. Não revele que recebeu apenas uma dica.":"Memorize a palavra e passe o celular.";
+  $("reveal-btn").classList.add("hidden");$("next-turn-btn").classList.remove("hidden");
+}
+function nextLocalTurn(){
+  state.localIndex++;
+  if(state.localIndex<state.players.length){renderLocalRole();return}
+  renderLocalRounds();
+}
+function renderLocalRounds(){
+  go("rounds");$("round-title").textContent=`RODADA ${state.round}`;$("rounds-label").textContent=`RODADA ${state.round}/3`;
+  $("rounds-progress").style.width=`${(state.round/3)*100}%`;
+  $("round-instruction").textContent=state.round===3?"Última rodada. Escolham suas palavras com cuidado — a votação vem em seguida.":"Cada jogador dá uma dica curta relacionada à palavra. Observem hesitações, exageros e respostas genéricas.";
+  const list=$("round-players");list.innerHTML="";
+  state.players.forEach((p,i)=>{const el=document.createElement("div");el.className="turn-item";el.innerHTML=`<span class="turn-num">${i+1}</span><span style="flex:1">${escapeHtml(p)}</span><span class="small-note">DICA</span>`;list.appendChild(el)});
+  $("local-round-next").textContent=state.round<3?"FINALIZAR RODADA →":"IR PARA VOTAÇÃO →";
+}
+function advanceLocalRound(){
+  if(state.round<3){state.round++;renderLocalRounds();}else startLocalVoting();
+}
+function startLocalVoting(){state.voteRound=1;state.votes={};state.selectedVote=null;state.identified=[];renderLocalVote()}
+function renderLocalVote(){
+  go("voting");$("vote-round-label").textContent=`VOTAÇÃO ${state.voteRound}/${state.fakesCount}`;
+  $("vote-subtitle").textContent=`Todos votam secretamente em quem acham que é o impostor. Votação ${state.voteRound} de ${state.fakesCount}.`;
+  $("vote-grid").innerHTML="";
+  state.players.filter(p=>!state.identified.includes(p)).forEach(p=>{
+    const b=document.createElement("button");b.className="vote";b.dataset.player=p;
+    b.innerHTML=`<strong>${escapeHtml(p)}</strong><small>Selecionar suspeito</small>`;
+    b.onclick=()=>{document.querySelectorAll(".vote").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");state.selectedVote=p;$("vote-confirm").classList.remove("hidden")};
+    $("vote-grid").appendChild(b);
+  });
+  $("vote-confirm").classList.remove("hidden");$("host-reveal-vote").classList.add("hidden");$("vote-wait").textContent="";
+}
+function confirmVote(){
+  if(!state.selectedVote)return toast("Escolha um suspeito primeiro.");
+  const tally={};state.players.forEach(p=>tally[p]=0);
+  // No modo local, cada voto é feito passando o celular.
+  const answer=state.selectedVote;
+  showLocalVoteResult(answer);
+}
+function showLocalVoteResult(answer){
+  const hit=state.fakes.includes(answer);
+  state.identified.push(answer);
+  go("vote-result");
+  $("vote-result-box").className="result "+(hit?"good":"bad");
+  $("vote-result-icon").textContent=hit?"✓":"!";
+  $("vote-result-title").textContent=hit?`${answer} era impostor!`:`${answer} era inocente.`;
+  $("vote-result-sub").textContent=hit?"Boa! O grupo encontrou um impostor.":"O grupo eliminou um inocente — ainda dá para continuar, mas os impostores agradecem.";
+  $("next-vote-btn").textContent=state.voteRound<state.fakesCount?"PRÓXIMA VOTAÇÃO →":"VER RESULTADO FINAL →";
+}
+function continueAfterVote(){
+  if(state.voteRound<state.fakesCount){state.voteRound++;state.selectedVote=null;renderLocalVote();return}
+  finishLocal();
+}
+function finishLocal(){
+  const won=state.fakes.every(f=>state.identified.includes(f));
+  go("end");$("final-result").className="result "+(won?"good":"bad");
+  $("final-icon").textContent=won?"✓":"✕";$("final-title").textContent=won?"OS JOGADORES VENCERAM!":"OS IMPOSTORES ESCAPARAM!";
+  $("final-sub").textContent=won?"Todos os impostores foram identificados. Excelente investigação.":"Pelo menos um impostor não foi identificado.";
+  $("final-word").textContent=state.pair.word;$("final-fakes").innerHTML="";
+  state.fakes.forEach(f=>{const x=document.createElement("span");x.className="fake-chip";x.textContent=f;$("final-fakes").appendChild(x)});
+  renderDossier(state.players,state.fakes,state.pair.word,state.identified);
+}
+function renderDossier(players,fakes,word,identified){
+  const d=$("dossier"),no=String(Math.floor(1000+Math.random()*9000));
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const won=fakes.every(f=>identified.includes(f));
+  d.innerHTML=`<div class="case-head"><b>Arquivo nº ${no}</b><span>SUSPEITOS: ${players.length}</span></div>`+
+    players.map(p=>{const f=fakes.includes(p),c=identified.includes(p);return `<div class="suspect${f?" sus":""}"><i>${esc(p[0]||"?").toUpperCase()}</i><span>${esc(p)}</span><small>${f?(c?"IMPOSTOR • PRESO":"IMPOSTOR • FUGIU"):"INOCENTE"}</small></div>`}).join("")+
+    `<div class="case-word">PALAVRA: <b>${esc(word)}</b></div><div class="stamp ${won?"ok":""}">${won?"CASO RESOLVIDO":"ARQUIVADO"}</div>`;
+}
+function restartGame(){if(state.mode==="local")startLocal();else if(state.room)hostResetOnline();else location.reload()}
+
+function enterOnline(){
+  const n=cleanName($("user-name").value,"");
+  if(!n)return toast("Digite um nickname.");
+  state.name=n;$("display-name").textContent=n;
+  try{localStorage.setItem("qf_name",n)}catch(e){}
+  if(state.inviteCode){$("join-code").value=state.inviteCode;joinRoom();return}
+  go("online-menu");
+}
+function inviteUrl(){return location.origin+location.pathname+"?sala="+state.room}
+function checkInvite(){
+  const code=new URLSearchParams(location.search).get("sala");
+  try{$("user-name").value=localStorage.getItem("qf_name")||""}catch(e){}
+  if(!/^\d{4}$/.test(code||""))return;
+  state.inviteCode=code;
+  $("login-title").textContent="Você foi convidado!";
+  $("login-sub").textContent=`Digite seu nome para entrar direto na sala ${code}.`;
+  go("login");setTimeout(()=>$("user-name").focus(),50);
+}
+function roomCode(){return Math.floor(1000+Math.random()*9000).toString()}
+function createRoom(){
+  if(!state.name)return go("login");
+  const code=roomCode(),theme=$("room-theme").value,count=parseInt($("room-fakes").value)||1;
+  state.room=code;state.host=true;state.theme=theme;state.fakesCount=count;
+  const data={host:state.name,theme,fakesCount:count,status:"waiting",players:{[state.name]:true}};
+  db.ref("rooms/"+code).set(data).then(()=>listenRoom(code)).catch(()=>toast("Não foi possível criar a sala."));
+}
+function joinRoom(){
+  const code=$("join-code").value.trim();
+  if(!/^\d{4}$/.test(code))return toast("Digite um código de 4 dígitos.");
+  db.ref("rooms/"+code).once("value").then(s=>{
+    if(!s.exists())return toast("Sala não encontrada.");
+    const data=s.val();if(data.status!=="waiting")return toast("Essa partida já começou.");
+    if(data.players&&data.players[state.name]){go("login");return toast("Já existe alguém com esse nome na sala. Escolha outro.")}
+    state.room=code;state.host=false;state.theme=data.theme;state.fakesCount=data.fakesCount||1;state.inviteCode=null;
+    history.replaceState(null,"",location.pathname);
+    const ref=db.ref(`rooms/${code}/players/${state.name}`);
+    return ref.set(true).then(()=>{ref.onDisconnect().remove();listenRoom(code)});
+  }).catch(()=>toast("Erro ao entrar na sala."));
+}
+function listenRoom(code){
+  go("lobby");$("chat-toggle").classList.remove("hidden");$("room-code").textContent=code;
+  db.ref("rooms/"+code).off();
+  db.ref("rooms/"+code).on("value",snap=>{
+    const data=snap.val();if(!data)return;
+    const meRef=db.ref(`rooms/${code}/players/${state.name}`);
+    if(data.status==="waiting")meRef.onDisconnect().remove();else meRef.onDisconnect().cancel();
+    state.online=data;state.players=Object.keys(data.players||{});
+    if(!state.players.includes(state.name)){toast("Você não está mais nesta sala.");return setTimeout(()=>location.replace(location.pathname),1200)}
+    if(!state.players.includes(data.host)&&state.players[0]===state.name){db.ref("rooms/"+code).update({host:state.name});return}
+    state.host=data.host===state.name;
+    if(state.host&&!["waiting","finished"].includes(data.status)){
+      const fakes=data.fakes||[];
+      if(state.players.length<3||fakes.some(f=>!state.players.includes(f))){
+        db.ref("rooms/"+code).update({status:"waiting",votes:null,seen:null,identified:null,selected:null});
+        db.ref(`rooms/${code}/chat`).push({sys:1,msg:state.players.length<3?"Partida encerrada: jogadores insuficientes.":"Partida encerrada: um impostor saiu da partida."});
+        return;
+      }
+    }
+    state.theme=data.theme||"geral";state.fakesCount=data.fakesCount||1;
+    renderLobby(data);
+    if(data.status==="waiting"){if(state.lastStatus!=="waiting")go("lobby")}
+    else if(data.status==="playing")renderOnlineRole(data);
+    else if(data.status==="rounds")renderOnlineRounds(data);
+    else if(data.status==="voting")renderOnlineVoting(data);
+    else if(data.status==="voteResult")renderOnlineVoteResult(data);
+    else if(data.status==="finished")renderOnlineEnd(data);
+    state.lastStatus=data.status;
+  });
+  db.ref(`rooms/${code}/chat`).limitToLast(100).on("value",snap=>{
+    const box=$("chat-messages");box.innerHTML="";const keys=[];
+    snap.forEach(c=>{const v=c.val()||{};keys.push({k:c.key,mine:v.name===state.name});appendMessage(v.name,v.msg,v.sys,c.key)});
+    if(!state.chatInit){state.chatInit=true;state.chatRead=new Set(keys.map(x=>x.k))}
+    if($("chat").classList.contains("open"))keys.forEach(x=>state.chatRead.add(x.k));
+    const unread=keys.filter(x=>!x.mine&&!state.chatRead.has(x.k)).length;
+    $("chat-badge").textContent=unread>9?"9+":unread;$("chat-badge").classList.toggle("hidden",!unread);
+  });
+}
+function renderLobby(data){
+  $("lobby-count").textContent=`${state.players.length} jogadores`;
+  const grid=$("player-grid");grid.innerHTML="";
+  state.players.forEach(p=>{
+    const el=document.createElement("div");el.className="player";
+    const av=document.createElement("span");av.className="avatar";av.textContent=p[0]?.toUpperCase()||"?";
+    const name=document.createElement("span");name.className="player-name";name.textContent=p;
+    el.append(av,name);if(p===data.host){const c=document.createElement("span");c.className="crown";c.textContent="★";el.appendChild(c)}grid.appendChild(el);
+  });
+  $("host-controls").classList.toggle("hidden",!state.host||data.status!=="waiting");
+  $("lobby-status").textContent=state.host?"Você é o líder da sala. Quando todos estiverem prontos, inicie a partida.":"Aguardando o líder iniciar a partida...";
+}
+function hostStartOnline(){
+  if(!state.host||state.players.length<3)return toast("São necessários pelo menos 3 jogadores.");
+  if(state.fakesCount>=state.players.length)return toast("Quantidade de impostores inválida.");
+  const pair=pickPair(state.theme),fakes=uniqueRandom(state.players,state.fakesCount);
+  const roles={};state.players.forEach(p=>roles[safeKey(p)]=fakes.includes(p)?"fake":"normal");
+  db.ref("rooms/"+state.room).update({
+    status:"playing",gameId:Date.now(),word:pair.word,hint:pair.hint,fakes:fakes,roles:roles,round:1,voteRound:0,votes:null,myVotes:null,seen:null,identified:null,selected:null
+  });
+}
+function renderOnlineRole(data){
+  const fake=Array.isArray(data.fakes)&&data.fakes.includes(state.name),mine=!!(data.seen||{})[safeKey(state.name)];
+  if(state.roleGame!==data.gameId||state.lastStatus!=="playing"){
+    state.roleGame=data.gameId;state.allSeenAt=null;
+    go("role");$("phase-pill").textContent="INFORMAÇÃO SECRETA";$("round-label").textContent=`RODADA 1/3`;$("round-progress").style.width="33%";
+    $("turn-title").textContent=state.name;$("turn-sub").textContent="Confira seu papel. Só você deve olhar.";
+    $("role-card").classList.remove("fake");$("role-word").textContent="••••";$("role-word").style.color="#efe6d6";$("role-hint").classList.add("hidden");
+    $("role-note").textContent="Não mostre esta tela aos outros jogadores.";
+    $("reveal-btn").classList.remove("hidden");$("next-turn-btn").classList.add("hidden");$("seen-status").classList.remove("hidden");
+    $("reveal-btn").onclick=()=>{
+      $("role-card").classList.toggle("fake",fake);
+      $("role-word").textContent=fake?"VOCÊ É O FAKE":data.word;$("role-word").style.color=fake?"#ff8a90":"#efe6d6";
+      $("role-hint").textContent=fake?"Dica de cobertura: "+data.hint:"";$("role-hint").classList.toggle("hidden",!fake);
+      $("role-note").textContent=fake?"Finja que conhece a palavra. Não entregue seu papel.":"Memorize a palavra e volte para a conversa.";
+      $("reveal-btn").classList.add("hidden");
+      db.ref(`rooms/${state.room}/seen/${safeKey(state.name)}`).set(true);
+      if(state.host){$("next-turn-btn").classList.remove("hidden");$("next-turn-btn").onclick=hostBeginRounds}
+      updateSeenStatus();
+    };
+    clearInterval(state.seenTimer);state.seenTimer=setInterval(updateSeenStatus,250);
+    if(mine)$("reveal-btn").onclick();
+  }
+  if(state.host&&$("reveal-btn").classList.contains("hidden")){$("next-turn-btn").classList.remove("hidden");$("next-turn-btn").onclick=hostBeginRounds}
+  else if(!state.host)$("next-turn-btn").classList.add("hidden");
+  updateSeenStatus();
+}
+function seenInfo(){
+  const seen=(state.online||{}).seen||{},n=state.players.filter(p=>seen[safeKey(p)]).length;
+  return {n,total:state.players.length,all:state.players.length>0&&n>=state.players.length};
+}
+function updateSeenStatus(){
+  if(state.online?.status!=="playing")return;
+  const {n,total,all}=seenInfo();
+  if(all&&!state.allSeenAt)state.allSeenAt=Date.now();if(!all)state.allSeenAt=null;
+  const left=all?Math.max(0,Math.ceil((3000-(Date.now()-state.allSeenAt))/1000)):3;
+  $("seen-status").textContent=all?"✓ Todos viram a palavra.":`👁 ${n}/${total} jogadores viram a palavra.`;
+  const b=$("next-turn-btn"),ready=all&&left===0;
+  b.disabled=!ready;b.style.opacity=ready?"1":".55";
+  b.textContent=!all?`AGUARDANDO TODOS VEREM (${n}/${total})`:left>0?`LIBERANDO EM ${left}...`:"INICIAR AS 3 RODADAS →";
+}
+function hostBeginRounds(){
+  const {all}=seenInfo();
+  if(!state.host||!all||!state.allSeenAt||Date.now()-state.allSeenAt<3000)return toast("Aguarde todos verem a palavra.");
+  db.ref("rooms/"+state.room).update({status:"rounds",round:1});
+}
+function renderOnlineRounds(data){
+  go("rounds");const r=data.round||1;
+  $("round-title").textContent=`RODADA ${r}`;$("rounds-label").textContent=`RODADA ${r}/3`;$("rounds-progress").style.width=`${r*33.333}%`;
+  $("round-instruction").textContent=r===3?"Última rodada. Depois dela começa a votação.":"Todos dão uma dica curta. Prestem atenção em quem parece estar improvisando.";
+  const list=$("round-players");list.innerHTML="";
+  state.players.forEach((p,i)=>{const el=document.createElement("div");el.className="turn-item";el.innerHTML=`<span class="turn-num">${i+1}</span><span style="flex:1">${escapeHtml(p)}</span><span class="small-note">DICA</span>`;list.appendChild(el)});
+  const b=$("local-round-next");b.textContent=state.host?(r<3?"PRÓXIMA RODADA →":"ABRIR VOTAÇÃO →"):"AGUARDANDO O LÍDER...";
+  b.disabled=!state.host;b.style.opacity=state.host?"1":".5";
+  b.onclick=state.host?()=>hostAdvanceRound(data):null;
+}
+function hostAdvanceRound(data){
+  const r=data.round||1;if(r<3)db.ref("rooms/"+state.room).update({round:r+1});else startOnlineVoting()
+}
+function startOnlineVoting(){
+  db.ref("rooms/"+state.room).update({status:"voting",voteRound:1,votes:null,identified:null,selected:null});
+}
+function renderOnlineVoting(data){
+  go("voting");const vr=data.voteRound||1;
+  $("vote-round-label").textContent=`VOTAÇÃO ${vr}/${state.fakesCount}`;
+  $("vote-subtitle").textContent=`Escolha um suspeito. Votação ${vr} de ${state.fakesCount}.`;
+  const identified=data.identified||[],grid=$("vote-grid");grid.innerHTML="";
+  state.players.filter(p=>!identified.includes(p)).forEach(p=>{
+    const b=document.createElement("button");b.className="vote";b.innerHTML=`<strong>${escapeHtml(p)}</strong><small>Selecionar suspeito</small>`;
+    if((data.votes||{})[safeKey(state.name)]===p)b.classList.add("selected");
+    b.onclick=()=>castOnlineVote(p);
+    grid.appendChild(b);
+  });
+  $("vote-confirm").classList.add("hidden");
+  $("host-reveal-vote").classList.toggle("hidden",!state.host);
+  const keys=state.players.map(safeKey),votes=data.votes||{},total=keys.filter(k=>votes[k]).length;
+  $("vote-wait").textContent=`${total}/${state.players.length} votos registrados.`;
+}
+function castOnlineVote(p){
+  if(state.online?.status!=="voting")return;
+  db.ref(`rooms/${state.room}/votes/${safeKey(state.name)}`).set(p);
+  db.ref(`rooms/${state.room}/myVotes/${safeKey(state.name)}`).set(p);
+  toast("Voto registrado.");
+}
+function hostRevealVote(){
+  const data=state.online||{},all=data.votes||{},votes=state.players.map(p=>all[safeKey(p)]).filter(v=>v&&state.players.includes(v));
+  if(votes.length<state.players.length)return toast("Ainda faltam votos.");
+  const tally={};votes.forEach(p=>tally[p]=(tally[p]||0)+1);
+  let top="",max=-1;Object.entries(tally).forEach(([p,n])=>{if(n>max){top=p;max=n}});
+  const identified=[...(data.identified||[]),top];
+  db.ref("rooms/"+state.room).update({status:"voteResult",selected:top,selectedIsFake:(data.fakes||[]).includes(top),selectedVotes:max,identified});
+}
+function renderOnlineVoteResult(data){
+  go("vote-result");const hit=!!data.selectedIsFake;
+  $("vote-result-box").className="result "+(hit?"good":"bad");$("vote-result-icon").textContent=hit?"✓":"!";
+  $("vote-result-title").textContent=hit?`${data.selected} era impostor!`:`${data.selected} era inocente.`;
+  $("vote-result-sub").textContent=`A mesa escolheu ${data.selected} com ${data.selectedVotes||0} voto(s).`;
+  $("next-vote-btn").textContent=(data.voteRound||1)<state.fakesCount?"PRÓXIMA VOTAÇÃO →":"VER RESULTADO FINAL →";
+  $("next-vote-btn").style.display=state.host?"flex":"none";
+  if(state.host)$("next-vote-btn").onclick=()=>{
+    const vr=data.voteRound||1;
+    if(vr<state.fakesCount)db.ref("rooms/"+state.room).update({status:"voting",voteRound:vr+1,votes:null,myVotes:null,selected:null});
+    else db.ref("rooms/"+state.room).update({status:"finished"});
+  };
+}
+function renderOnlineEnd(data){
+  go("end");const fakes=data.fakes||[],identified=data.identified||[],won=fakes.every(f=>identified.includes(f));
+  $("final-result").className="result "+(won?"good":"bad");$("final-icon").textContent=won?"✓":"✕";$("final-title").textContent=won?"OS JOGADORES VENCERAM!":"OS IMPOSTORES ESCAPARAM!";
+  $("final-sub").textContent=won?"Todos os impostores foram encontrados.":"Pelo menos um impostor escapou das votações.";
+  $("final-word").textContent=data.word||"—";$("final-fakes").innerHTML="";
+  fakes.forEach(f=>{const x=document.createElement("span");x.className="fake-chip";x.textContent=f;$("final-fakes").appendChild(x)});
+  renderDossier(Object.keys(data.players||{}).length?Object.keys(data.players):(state.players||[]),fakes,data.word||"—",identified);
+  $("play-again").style.display=state.host?"flex":"none";
+}
+function hostResetOnline(){
+  if(state.players.length<3)return toast("São necessários pelo menos 3 jogadores.");
+  if(state.fakesCount>=state.players.length)return toast("Quantidade de impostores inválida.");
+  const pair=pickPair(state.theme),fakes=uniqueRandom(state.players,state.fakesCount),roles={};
+  state.players.forEach(p=>roles[safeKey(p)]=fakes.includes(p)?"fake":"normal");
+  db.ref("rooms/"+state.room).update({status:"playing",gameId:Date.now(),word:pair.word,hint:pair.hint,fakes,roles,round:1,voteRound:0,votes:null,myVotes:null,seen:null,identified:null,selected:null});
+}
+function copyInvite(){
+  const url=inviteUrl(),txt=`Bora jogar QUEM É O FAKE? 🕵️\nSala ${state.room} — toque no link para entrar:\n${url}`;
+  if(navigator.share)navigator.share({title:"Encontre o Impostor",text:txt,url}).catch(()=>{});
+  else navigator.clipboard?.writeText(txt).then(()=>toast("Convite copiado!")).catch(()=>toast(txt));
+}
+function toggleChat(){
+  const open=$("chat").classList.toggle("open");
+  if(open){document.querySelectorAll("#chat-messages .msg").forEach(m=>m.dataset.k&&state.chatRead?.add(m.dataset.k));$("chat-badge").classList.add("hidden");setTimeout(()=>$("chat-input").focus(),50)}
+}
+function appendMessage(name,msg,sys,key){
+  const el=document.createElement("div");el.className="msg"+(sys?" sys":"");if(key)el.dataset.k=key;
+  const b=document.createElement("b");b.textContent=sys?"":(name||"?")+": ";
+  const s=document.createElement("span");s.textContent=msg||"";
+  el.append(b,s);$("chat-messages").appendChild(el);$("chat-messages").scrollTop=$("chat-messages").scrollHeight;
+}
+function sendMessage(){
+  const inp=$("chat-input"),msg=inp.value.trim();if(!msg||!state.room)return;
+  db.ref(`rooms/${state.room}/chat`).push({name:state.name,msg:msg.slice(0,180)});inp.value="";
+}
+function safeKey(name){return btoa(unescape(encodeURIComponent(name))).replace(/[.#$[\]/]/g,"_").slice(0,80)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+
+$("local-fakes").addEventListener("change",e=>{
+  const n=document.querySelectorAll(".local-name").length,v=parseInt(e.target.value)||1;
+  if(v>=n)toast("Adicione mais jogadores para usar essa quantidade de impostores.");
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeRules();$("chat").classList.remove("open")}});
+populateThemes();checkInvite();
+addLocalPlayer();addLocalPlayer();addLocalPlayer();
+</script>
 </body>
 </html>
